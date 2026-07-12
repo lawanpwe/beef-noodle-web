@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beef Noodle Location Analysis — Exercise 4 & 5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ─── Design tokens ─────────────────────────────── */
+    :root {
+      --bg: #0f1016;
+      --card: rgba(22, 25, 41, 0.72);
+      --border: rgba(255,255,255,0.08);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3E63FF;
+      --primary-hover: #2D4FE0;
+      --primary-tint: rgba(62,99,255,0.12);
+      --coral: #FF6B4A;
+      --coral-tint: rgba(255,107,74,0.12);
+      --green: #2FA97E;
+      --green-tint: rgba(47,169,126,0.12);
+      --purple: #7C6FE0;
+      --purple-tint: rgba(124,111,224,0.12);
+      --gold: #F2A93B;
+      --gold-tint: rgba(242,169,59,0.12);
+      --navy: #14162B;
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(at 10% 10%, rgba(62,99,255,0.10) 0, transparent 50%),
+        radial-gradient(at 90% 85%, rgba(124,111,224,0.08) 0, transparent 50%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 32px 20px 80px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* ─── Header ──────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    header .badge {
+      display: inline-block;
+      background: var(--primary-tint);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #fff 50%, var(--text-muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p {
+      font-size: 15px;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin: 10px auto 0;
+      line-height: 1.6;
+    }
+
+    /* ─── Section titles ─────────────────────────── */
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title .icon {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+
+    /* ─── Location Grid ──────────────────────────── */
+    .locations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .loc-card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 22px 24px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .loc-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+    }
+    .loc-card[data-group="recommend"]::before { background: var(--primary); }
+    .loc-card[data-group="high"]::before { background: var(--green); }
+    .loc-card[data-group="competitor"]::before { background: var(--coral); }
+    .loc-card[data-group="gap"]::before { background: var(--purple); }
+
+    .loc-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255,255,255,0.18);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .loc-card.is-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-tint), 0 12px 32px rgba(0,0,0,0.35);
+    }
+
+    .loc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .loc-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .loc-name-en {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .loc-group {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .loc-group.recommend { background: var(--primary-tint); color: var(--primary); }
+    .loc-group.high { background: var(--green-tint); color: var(--green); }
+    .loc-group.competitor { background: var(--coral-tint); color: var(--coral); }
+    .loc-group.gap { background: var(--purple-tint); color: var(--purple); }
+
+    .loc-info {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .loc-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .loc-stat {
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .loc-stat .label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .loc-stat .value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* ─── Competitors Table ───────────────────────── */
+    .comp-wrap {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 48px;
+    }
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .comp-table thead {
+      background: rgba(255,255,255,0.03);
+    }
+    .comp-table th {
+      text-align: left;
+      padding: 14px 18px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .comp-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .comp-table tbody tr {
+      transition: background 0.15s;
+    }
+    .comp-table tbody tr:hover {
+      background: rgba(255,255,255,0.03);
+    }
+    .comp-name {
+      font-weight: 600;
+    }
+    .comp-en {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .rating-stars {
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .bar-track {
+      width: 80px;
+      height: 6px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--green);
+      transition: width 0.5s ease;
+    }
+
+    /* ─── Action Panel ───────────────────────────── */
+    .action-panel {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .action-panel h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .action-panel p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .selected-label {
+      display: inline-block;
+      background: var(--primary-tint);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .btn-analyze {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 16px 36px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+      box-shadow: 0 10px 24px rgba(62,99,255,0.25);
+    }
+    .btn-analyze:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-analyze:disabled {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ─── Result Overlay ─────────────────────────── */
+    .result-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15,16,22,0.92);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .result-overlay.is-active { display: flex; }
+
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      padding: 40px 36px;
+      position: relative;
+      overflow: hidden;
+      animation: slideUp 0.35s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--purple));
+    }
+
+    .result-score {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .score-ring {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .score-ring.go { background: var(--green-tint); color: var(--green); border: 3px solid var(--green); }
+    .score-ring.conditional { background: var(--gold-tint); color: var(--gold); border: 3px solid var(--gold); }
+    .score-ring.nogo { background: var(--coral-tint); color: var(--coral); border: 3px solid var(--coral); }
+
+    .result-rec {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    .result-id {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .result-id code {
+      background: rgba(255,255,255,0.06);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .r-stat {
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .r-stat .r-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .r-stat .r-val {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .btn-close {
+      display: block;
+      margin: 0 auto;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-close:hover { background: rgba(255,255,255,0.05); }
+
+    /* ─── Loading / Error ─────────────────────────── */
+    .status-msg {
+      text-align: center;
+      padding: 32px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .status-msg.error { color: var(--coral); }
+
+    /* ─── Responsive ──────────────────────────────── */
+    @media (max-width: 640px) {
+      .locations-grid { grid-template-columns: 1fr; }
+      .comp-table { font-size: 12px; }
+      .comp-table th, .comp-table td { padding: 10px 12px; }
+      .result-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <header>
+    <div class="badge">Exercise 4 & 5 · FastAPI + JSON</div>
+    <h1>Beef Noodle Location Analysis</h1>
+    <p>Data served from a FastAPI backend. Select a location, view competitor intel, then POST your analysis to the server.</p>
+  </header>
+
+  <!-- Locations (GET /locations) -->
+  <div class="section-title">
+    <span class="icon" style="background:var(--primary-tint);color:var(--primary);">📍</span>
+    Candidate Locations
+    <span style="font-size:12px; color:var(--text-muted); font-weight:400; margin-left:auto;">GET /locations</span>
+  </div>
+  <div class="locations-grid" id="locationsGrid">
+    <div class="status-msg">Loading locations from API…</div>
+  </div>
+
+  <!-- Competitors (GET /competitors) -->
+  <div class="section-title">
+    <span class="icon" style="background:var(--coral-tint);color:var(--coral);">🏪</span>
+    Competitor Intelligence
+    <span style="font-size:12px; color:var(--text-muted); font-weight:400; margin-left:auto;">GET /competitors</span>
+  </div>
+  <div class="comp-wrap">
+    <table class="comp-table" id="compTable">
+      <thead>
+        <tr>
+          <th>Shop</th>
+          <th>Rating</th>
+          <th>Reviews</th>
+          <th>Popularity</th>
+          <th>Distance</th>
+        </tr>
+      </thead>
+      <tbody id="compBody">
+        <tr><td colspan="5" class="status-msg">Loading competitors…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Action Panel (POST /analysis) -->
+  <div class="action-panel" id="actionPanel">
+    <h3>Run Decision-Support Analysis</h3>
+    <p>Select a location above, then click the button to POST it to the FastAPI server.</p>
+    <div id="selectedLabel" style="display:none" class="selected-label"></div>
+    <br>
+    <button class="btn-analyze" id="btnAnalyze" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4z"/></svg>
+      POST /analysis
+    </button>
+    <div style="margin-top:12px; font-size:12px; color:var(--text-muted);">Sends selected location to the backend and receives a score + recommendation</div>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-rec" id="resultRec"></div>
+    <div class="result-id">Analysis ID: <code id="resultId">—</code></div>
+    <div class="result-stats" id="resultStats"></div>
+    <button class="btn-close" id="btnClose">New Analysis</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

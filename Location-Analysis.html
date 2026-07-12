@@ -1,0 +1,3994 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beef Noodle Shop Location Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+.app-page { }
+
+/* ---------- Page-to-page fade transition ---------- */
+#pageFade{
+  position:fixed; inset:0; z-index:9999;
+  background:var(--bg);
+  opacity:0; visibility:hidden;
+  transition: opacity .28s ease;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:none;
+}
+#pageFade.is-active{ opacity:1; visibility:visible; pointer-events:auto; }
+
+#pageFade .pf-mark{
+  width:46px; height:46px; border-radius:14px; background:var(--navy);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition: opacity .2s ease .08s;
+}
+#pageFade.is-active .pf-mark{ opacity:1; }
+/* ===== index.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --purple: #7C6FE0;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+    --shadow-tile: 0 10px 24px -12px rgba(20,22,43,0.25);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+
+  h1,h2,h3{
+    font-family:'Sora',system-ui,sans-serif;
+    margin:0;
+  }
+
+  a{color:inherit;}
+
+  .page{
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+
+  /* Outer white rounded card w/ shadow, per brief */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  /* ---------- Top header ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 28px 40px;
+    border-bottom:1px solid var(--line);
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .brand-mark{
+    width:38px;height:38px;
+    border-radius:11px;
+    background:var(--navy);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+
+  .brand-name{
+    font-family:'Sora';
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:-0.01em;
+    line-height:1.2;
+  }
+  .brand-name span{
+    display:block;
+    font-family:'Inter';
+    font-weight:500;
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+
+  .nav-links{
+    display:flex;
+    align-items:center;
+    gap:28px;
+    font-size:14px;
+    font-weight:500;
+    color:var(--ink);
+  }
+  .nav-links a{
+    text-decoration:none;
+    color:var(--muted);
+    transition:color .15s ease;
+  }
+  .nav-links a:hover{color:var(--ink);}
+
+  .btn-pill{
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    padding:12px 22px;
+    border-radius:999px;
+    font-family:'Inter';
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .btn-pill:hover{ background:#25274a; }
+  .btn-pill:focus-visible{ outline:3px solid var(--blue); outline-offset:2px; }
+
+  .headline-row{
+    padding: 36px 40px 8px;
+  }
+  .headline-row h1{
+    font-size: clamp(28px, 3.6vw, 42px);
+    font-weight:800;
+    letter-spacing:-0.02em;
+    line-height:1.1;
+  }
+  .headline-row p{
+    margin:10px 0 0;
+    color:var(--muted);
+    font-size:16px;
+    max-width:560px;
+  }
+
+  /* ---------- Split layout ---------- */
+  .split{
+    display:grid;
+    grid-template-columns: 1.55fr 1fr;
+  }
+
+  .left{
+    padding: 20px 40px 44px;
+  }
+
+  .right{
+    background:#FBFAF8;
+    border-left:1px solid var(--line);
+    padding: 32px 36px 40px;
+  }
+
+  .eyebrow{
+    font-size:13px;
+    font-weight:600;
+    color:var(--blue);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:10px;
+  }
+
+  .left h2{
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight:700;
+    letter-spacing:-0.01em;
+    margin-bottom:22px;
+  }
+
+  /* Search bar */
+  .search-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:#F2F1ED;
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px 6px 6px 20px;
+    margin-bottom:32px;
+    max-width:560px;
+  }
+  .search-row svg{ flex-shrink:0; color:var(--muted); }
+  .search-row input{
+    border:none;
+    background:transparent;
+    outline:none;
+    flex:1;
+    font-family:'Inter';
+    font-size:14px;
+    color:var(--ink);
+    padding:10px 0;
+  }
+  .search-row input::placeholder{ color:var(--muted); }
+  .search-row button{
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    padding:11px 20px;
+    border-radius:999px;
+    font-family:'Inter';
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .search-row button:hover{ background:#25274a; }
+
+  /* Tile grid */
+  .tile-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:16px;
+  }
+
+  .tile{
+    position:relative;
+    border:none;
+    border-radius:var(--radius-md);
+    padding:20px;
+    min-height:150px;
+    text-align:left;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    box-shadow:var(--shadow-tile);
+    transition: transform .18s ease, box-shadow .18s ease, outline-color .15s ease;
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+    font-family:inherit;
+  }
+  .tile:hover{ transform: translateY(-3px); }
+  .tile:focus-visible{ outline-color: var(--ink); }
+
+  .tile .num{
+    font-family:'Sora';
+    font-weight:700;
+    font-size:12px;
+    opacity:0.65;
+    letter-spacing:0.04em;
+  }
+  .tile .title{
+    font-family:'Sora';
+    font-weight:700;
+    font-size:16px;
+    line-height:1.25;
+    margin-top:14px;
+  }
+  .tile .tag{
+    font-size:12.5px;
+    font-weight:500;
+    margin-top:6px;
+    opacity:0.85;
+    line-height:1.35;
+  }
+
+  .tile .check{
+    position:absolute;
+    top:16px; right:16px;
+    width:24px;height:24px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.35);
+    border:1.5px solid rgba(255,255,255,0.7);
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;
+    transform:scale(0.6);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  .tile.is-selected .check{ opacity:1; transform:scale(1); background:#fff; }
+  .tile.is-selected{ outline-color: var(--ink); }
+  .tile.is-selected .check svg{ color: var(--ink); }
+
+  .tile-blue{ background:var(--blue); color:#fff; }
+  .tile-coral{ background:var(--coral); color:#fff; }
+  .tile-navy{ background:var(--navy); color:#fff; }
+  .tile-purple{ background:var(--purple); color:#fff; }
+  .tile-green{ background:var(--green); color:#fff; }
+  .tile-gold{ background:var(--gold); color:#2b1c02; }
+  .tile-gold .check{ border-color: rgba(43,28,2,0.4); }
+  .tile-gold .check svg{ color:#2b1c02; }
+
+  .tap-hint{
+    margin-top:26px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .tap-hint::before{
+    content:'';
+    width:6px; height:6px; border-radius:50%;
+    background:var(--muted);
+  }
+
+  /* ---------- Right panel ---------- */
+  .right h3{
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+    line-height:1.3;
+  }
+  .right > p.sub{
+    color:var(--muted);
+    font-size:13.5px;
+    margin:8px 0 26px;
+    line-height:1.5;
+  }
+
+  /* Bowl-layer signature diagram */
+  .bowl{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-bottom:30px;
+  }
+  .bowl-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    cursor:pointer;
+    padding:6px 8px;
+    border-radius:10px;
+    transition: background .15s ease;
+  }
+  .bowl-row:hover, .bowl-row.is-active{ background:#F1EFEA; }
+  .bowl-row .swatch{
+    width:36px; height:10px;
+    border-radius:6px;
+    flex-shrink:0;
+  }
+  .bowl-row .bowl-label{
+    font-size:13px;
+    font-weight:600;
+  }
+  .bowl-row .bowl-idx{
+    font-family:'Sora';
+    font-size:11px;
+    font-weight:700;
+    color:var(--muted);
+    width:18px;
+  }
+
+  .layer-list{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    border-top:1px solid var(--line);
+  }
+  .layer-item{
+    display:flex;
+    gap:14px;
+    padding:16px 4px;
+    border-bottom:1px solid var(--line);
+  }
+  .layer-item .dot{
+    width:10px;height:10px;
+    border-radius:50%;
+    margin-top:5px;
+    flex-shrink:0;
+  }
+  .layer-item h4{
+    font-family:'Sora';
+    font-size:14px;
+    font-weight:700;
+    margin:0 0 4px;
+  }
+  .layer-item p{
+    margin:0;
+    font-size:13px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 880px){
+    .split{ grid-template-columns: 1fr; }
+    .right{ border-left:none; border-top:1px solid var(--line); }
+    .tile-grid{ grid-template-columns: repeat(2, 1fr); }
+    .topbar{ padding:22px 24px; }
+    .headline-row{ padding:28px 24px 4px; }
+    .left{ padding:20px 24px 36px; }
+    .right{ padding:28px 24px 36px; }
+  }
+  @media (max-width: 520px){
+    .tile-grid{ grid-template-columns: 1fr; }
+    .nav-links{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+
+
+/* ===== area-analysis.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --purple: #7C6FE0;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  /* Topbar */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  /* Header block */
+  .header-block{ padding: 32px 40px 8px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--blue);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--blue); }
+  .header-block h1{
+    font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15;
+  }
+  .header-block .th-line{
+    font-size:16px; font-weight:600; color:var(--ink); margin-top:8px;
+  }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:640px; line-height:1.55; }
+
+  .verdict{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:18px; padding:10px 18px; border-radius:999px;
+    background:var(--blue-tint); color:var(--blue); font-weight:700; font-size:13.5px;
+  }
+  .verdict .dot{ width:8px; height:8px; border-radius:50%; background:var(--blue); }
+
+  /* Section wrapper */
+  .section{ padding: 28px 40px; border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-head .hint{ font-size:13px; color:var(--muted); }
+
+  /* Variable evaluation cards */
+  .var-grid{
+    display:grid; grid-template-columns: repeat(5, 1fr); gap:14px;
+  }
+  .var-card{
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:18px 16px;
+  }
+  .var-card .icon{
+    width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+    margin-bottom:12px;
+  }
+  .var-card h4{ font-size:13.5px; font-weight:700; line-height:1.3; }
+  .var-card .val{ font-family:'Sora'; font-size:22px; font-weight:800; margin-top:10px; }
+  .var-card .level{
+    display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700;
+    padding:3px 10px; border-radius:999px;
+  }
+  .level-high{ background:var(--green-tint); color:var(--green); }
+  .level-medium{ background:var(--gold-tint); color:#a56a0a; }
+  .level-low{ background:var(--coral-tint); color:var(--coral); }
+
+  .gauge{ height:6px; border-radius:4px; background:var(--line); margin-top:12px; overflow:hidden; }
+  .gauge > span{ display:block; height:100%; border-radius:4px; }
+
+  .var-card p.desc{ font-size:12px; color:var(--muted); margin:10px 0 0; line-height:1.45; }
+
+  /* Map section */
+  .map-legend{
+    display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;
+  }
+  .legend-chip{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 14px; border-radius:999px; border:1.5px solid var(--line);
+    font-size:13px; font-weight:600; cursor:pointer; background:#fff;
+    transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+    user-select:none;
+  }
+  .legend-chip .dot{ width:10px; height:10px; border-radius:50%; }
+  .legend-chip.is-off{ opacity:0.4; }
+  .legend-chip:hover{ border-color:var(--ink); }
+
+  #map{
+    width:100%; height:420px; border-radius:var(--radius-md);
+    border:1px solid var(--line); overflow:hidden;
+  }
+  .leaflet-popup-content-wrapper{ border-radius:12px; font-family:'Inter','Noto Sans Thai'; }
+  .popup-title{ font-family:'Sora'; font-weight:700; font-size:13.5px; margin-bottom:3px; }
+  .popup-tag{ display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; margin-bottom:6px; }
+  .popup-desc{ font-size:12.5px; color:var(--muted); line-height:1.4; }
+
+  /* Summary table */
+  .topic-table{ width:100%; border-collapse: collapse; }
+  .topic-table th{
+    text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--muted); padding:0 12px 10px; border-bottom:1px solid var(--line);
+  }
+  .topic-table td{ padding:14px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  .topic-table tr:last-child td{ border-bottom:none; }
+  .topic-table td.name{ font-weight:700; font-family:'Sora'; }
+  .freq-bar-wrap{ display:flex; align-items:center; gap:10px; }
+  .freq-bar{ flex:1; height:6px; border-radius:4px; background:var(--line); overflow:hidden; min-width:60px; }
+  .freq-bar > span{ display:block; height:100%; border-radius:4px; background:var(--blue); }
+  .freq-pct{ font-family:'Sora'; font-weight:700; font-size:13px; width:36px; text-align:right; }
+  .sentiment-badge{
+    display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700;
+  }
+  .sent-positive{ background:var(--green-tint); color:var(--green); }
+  .sent-negative{ background:var(--coral-tint); color:var(--coral); }
+  .sent-mixed{ background:var(--gold-tint); color:#a56a0a; }
+
+  @media (max-width: 980px){
+    .var-grid{ grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 4px; }
+    .section{ padding:24px 24px; }
+    .var-grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px){
+    .var-grid{ grid-template-columns: 1fr; }
+    #map{ height:340px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+
+/* ===== competitor-intelligence.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --purple: #7C6FE0;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  /* Topbar */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  /* Header block */
+  .header-block{ padding: 32px 40px 8px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--coral);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--coral); }
+  .header-block h1{ font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .header-block .th-line{ font-size:16px; font-weight:600; color:var(--ink); margin-top:8px; }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:660px; line-height:1.55; }
+
+  .verdict{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:18px; padding:10px 18px; border-radius:999px;
+    background:var(--coral-tint); color:var(--coral); font-weight:700; font-size:13.5px;
+  }
+  .verdict .dot{ width:8px; height:8px; border-radius:50%; background:var(--coral); }
+
+  .section{ padding: 28px 40px; border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:6px; }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-head .hint{ font-size:13px; color:var(--muted); }
+  .section-intro{ font-size:13.5px; color:var(--muted); margin:6px 0 22px; max-width:680px; line-height:1.55; }
+
+  /* Formula strip */
+  .formula-strip{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:20px 24px; margin-bottom:26px;
+  }
+  .formula-strip .fterm{
+    font-family:'Sora'; font-weight:800; font-size:17px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .formula-strip .flabel{
+    font-size:11px; font-weight:600; color:var(--muted); display:block; margin-top:3px;
+    text-transform:none; letter-spacing:0;
+  }
+  .formula-strip .fchip{
+    background:#fff; border:1.5px solid var(--line); border-radius:12px;
+    padding:8px 14px; text-align:center;
+  }
+  .formula-strip .fop{ color:var(--muted); font-weight:700; font-size:18px; }
+  .formula-strip .fresult{
+    margin-left:auto; background:var(--coral); color:#fff; border-radius:12px;
+    padding:10px 20px; text-align:center; min-width:110px;
+  }
+  .formula-strip .fresult .flabel{ color:rgba(255,255,255,0.75); }
+  .formula-strip .fresult .fterm{ font-size:22px; }
+
+  /* Live calculator */
+  .calc-grid{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap:20px; margin-bottom:8px;
+  }
+  .calc-card{
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md); padding:18px 20px;
+  }
+  .calc-card .row-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .calc-card h4{ font-size:13.5px; font-weight:700; }
+  .calc-card .live-val{ font-family:'Sora'; font-weight:800; font-size:18px; color:var(--coral); }
+  input[type="range"]{
+    width:100%; accent-color: var(--coral); cursor:pointer;
+  }
+  .calc-card .range-labels{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px; }
+
+  /* Strength breakdown */
+  .strength-wrap{
+    display:grid; grid-template-columns: 220px 1fr; gap:32px; align-items:center;
+  }
+  .gauge-ring{ position:relative; width:200px; height:200px; margin:0 auto; }
+  .gauge-ring svg{ transform: rotate(-90deg); }
+  .gauge-center{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .gauge-center .num{ font-family:'Sora'; font-weight:800; font-size:34px; }
+  .gauge-center .lbl{ font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-top:2px; text-align:center; }
+
+  .strength-bars{ display:flex; flex-direction:column; gap:14px; }
+  .strength-bar-row{ display:grid; grid-template-columns: 150px 1fr 46px; align-items:center; gap:12px; }
+  .strength-bar-row .lbl{ font-size:13px; font-weight:600; }
+  .strength-bar-row .track{ height:10px; border-radius:6px; background:var(--line); overflow:hidden; }
+  .strength-bar-row .track > span{ display:block; height:100%; border-radius:6px; }
+  .strength-bar-row .pct{ font-family:'Sora'; font-weight:700; font-size:13px; text-align:right; }
+
+  /* Competitor table */
+  table.comp-table{ width:100%; border-collapse: collapse; }
+  table.comp-table th{
+    text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--muted); padding:0 12px 12px; border-bottom:1px solid var(--line);
+    cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  table.comp-table th:hover{ color:var(--ink); }
+  table.comp-table th .arrow{ font-size:10px; margin-left:3px; opacity:0.5; }
+  table.comp-table th.sorted .arrow{ opacity:1; color:var(--coral); }
+  table.comp-table td{ padding:14px 12px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle; }
+  table.comp-table tr:last-child td{ border-bottom:none; }
+  table.comp-table tr.top-row{ background:var(--coral-tint); }
+  table.comp-table td.name{ font-weight:700; font-family:'Sora'; }
+  table.comp-table td.name .rank{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:20px; height:20px; border-radius:50%; background:var(--coral); color:#fff;
+    font-size:10.5px; font-weight:800; margin-right:8px;
+  }
+  .score-bar-wrap{ display:flex; align-items:center; gap:10px; }
+  .score-bar{ flex:1; height:6px; border-radius:4px; background:var(--line); overflow:hidden; min-width:60px; }
+  .score-bar > span{ display:block; height:100%; border-radius:4px; background:var(--coral); }
+  .score-val{ font-family:'Sora'; font-weight:800; font-size:13.5px; width:40px; text-align:right; }
+
+  @media (max-width: 980px){
+    .strength-wrap{ grid-template-columns: 1fr; }
+    .calc-grid{ grid-template-columns: 1fr; }
+  }
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 4px; }
+    .section{ padding:24px 24px; }
+    .formula-strip .fresult{ margin-left:0; width:100%; }
+    table.comp-table{ display:block; overflow-x:auto; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+
+/* ===== review-analytics.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --navy-tint: #ECECF5;
+    --purple: #7C6FE0;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  .header-block{ padding: 32px 40px 8px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--navy);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--navy); }
+  .header-block h1{ font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .header-block .th-line{ font-size:16px; font-weight:600; color:var(--ink); margin-top:8px; }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:660px; line-height:1.55; }
+
+  .verdict{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:18px; padding:10px 18px; border-radius:999px;
+    background:var(--navy-tint); color:var(--navy); font-weight:700; font-size:13.5px;
+  }
+  .verdict .dot{ width:8px; height:8px; border-radius:50%; background:var(--navy); }
+
+  .section{ padding: 28px 40px; border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:6px; }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-head .hint{ font-size:13px; color:var(--muted); }
+  .section-intro{ font-size:13.5px; color:var(--muted); margin:6px 0 24px; max-width:680px; line-height:1.55; }
+
+  /* Pipeline stepper */
+  .pipeline{
+    display:flex; align-items:center; gap:0; margin-bottom:26px; flex-wrap:wrap;
+  }
+  .pipe-step{
+    display:flex; align-items:center; gap:10px;
+    background:#FBFAF8; border:1.5px solid var(--line); border-radius:999px;
+    padding:10px 16px 10px 12px; cursor:pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+    font-size:13px; font-weight:600; color:var(--muted);
+  }
+  .pipe-step .idx{
+    width:22px; height:22px; border-radius:50%; background:var(--line); color:var(--muted);
+    display:flex; align-items:center; justify-content:center; font-family:'Sora'; font-weight:700; font-size:11px;
+    flex-shrink:0; transition: background .15s ease, color .15s ease;
+  }
+  .pipe-step:hover{ border-color:var(--navy); }
+  .pipe-step.is-active{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .pipe-step.is-active .idx{ background:#fff; color:var(--navy); }
+  .pipe-arrow{ color:var(--line); font-size:16px; padding:0 8px; flex-shrink:0; }
+
+  /* Live demo panel */
+  .demo-panel{
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:24px 26px; min-height:150px;
+  }
+  .demo-panel .demo-label{
+    font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--muted); margin-bottom:14px;
+  }
+  .raw-review{
+    font-size:15px; line-height:1.7; background:#fff; border:1px solid var(--line);
+    border-radius:12px; padding:16px 18px; font-family:'Noto Sans Thai','Inter';
+  }
+  .token-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .token{
+    background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 12px;
+    font-size:13px; font-weight:600; font-family:'Noto Sans Thai','Inter';
+  }
+  .token.stop{ text-decoration: line-through; color:var(--muted); border-style:dashed; opacity:0.6; }
+  .topic-row{ display:flex; flex-wrap:wrap; gap:10px; }
+  .topic-chip{
+    display:flex; align-items:center; gap:8px; border-radius:10px; padding:8px 14px;
+    font-size:13px; font-weight:700; font-family:'Noto Sans Thai','Inter';
+  }
+  .topic-chip .words{ font-weight:500; font-size:12px; opacity:0.85; }
+  .sent-row{ display:flex; flex-direction:column; gap:10px; }
+  .sent-item{
+    display:flex; align-items:center; justify-content:space-between;
+    background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 16px;
+  }
+  .sent-item .topic-name{ font-weight:700; font-size:13.5px; font-family:'Noto Sans Thai','Inter'; }
+
+  /* Insight cards */
+  .insight-grid{
+    display:grid; grid-template-columns: repeat(2, 1fr); gap:16px;
+  }
+  .insight-card{
+    border-radius:var(--radius-md); padding:20px 22px; border:1px solid var(--line);
+  }
+  .insight-card .icon{
+    width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    margin-bottom:14px;
+  }
+  .insight-card .quote{
+    font-family:'Noto Sans Thai','Sora'; font-weight:700; font-size:15px; line-height:1.45; margin-bottom:4px;
+  }
+  .insight-card .gloss{ font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+  .insight-card .action-label{
+    font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:4px;
+  }
+  .insight-card .action{ font-size:13px; font-weight:600; line-height:1.5; }
+
+  .ic-negative{ background:var(--coral-tint); }
+  .ic-negative .icon{ background:#fff; }
+  .ic-positive{ background:var(--green-tint); }
+  .ic-positive .icon{ background:#fff; }
+  .ic-mixed{ background:var(--gold-tint); }
+  .ic-mixed .icon{ background:#fff; }
+
+  .closing-banner{
+    margin-top:22px; background:var(--navy); color:#fff; border-radius:var(--radius-md);
+    padding:20px 24px; font-size:14px; line-height:1.6; font-weight:500;
+    font-family:'Noto Sans Thai','Inter';
+  }
+
+  /* Frequency table (reused pattern) */
+  .topic-table{ width:100%; border-collapse: collapse; }
+  .topic-table th{
+    text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--muted); padding:0 12px 10px; border-bottom:1px solid var(--line);
+  }
+  .topic-table td{ padding:14px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  .topic-table tr:last-child td{ border-bottom:none; }
+  .topic-table td.name{ font-weight:700; font-family:'Sora'; }
+  .freq-bar-wrap{ display:flex; align-items:center; gap:10px; }
+  .freq-bar{ flex:1; height:6px; border-radius:4px; background:var(--line); overflow:hidden; min-width:60px; }
+  .freq-bar > span{ display:block; height:100%; border-radius:4px; background:var(--navy); }
+  .freq-pct{ font-family:'Sora'; font-weight:700; font-size:13px; width:36px; text-align:right; }
+  .sentiment-badge{ display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .sent-positive{ background:var(--green-tint); color:var(--green); }
+  .sent-negative{ background:var(--coral-tint); color:var(--coral); }
+  .sent-mixed{ background:var(--gold-tint); color:#a56a0a; }
+
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 4px; }
+    .section{ padding:24px 24px; }
+    .insight-grid{ grid-template-columns: 1fr; }
+    .pipe-arrow{ display:none; }
+    .pipeline{ gap:8px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+
+/* ===== predictive-analytics.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --navy-tint: #ECECF5;
+    --purple: #7C6FE0;
+    --purple-dark: #4B3F99;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+    position:relative;
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  .header-block{ padding: 32px 40px 8px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--purple);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--purple); }
+  .header-block h1{ font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .header-block .th-line{ font-size:16px; font-weight:600; color:var(--ink); margin-top:8px; }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:660px; line-height:1.55; }
+
+  .verdict{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:18px; padding:10px 18px; border-radius:999px;
+    background:var(--purple-tint); color:var(--purple-dark); font-weight:700; font-size:13.5px;
+  }
+  .verdict .dot{ width:8px; height:8px; border-radius:50%; background:var(--purple); }
+
+  .period-toggle{
+    display:inline-flex; gap:4px; background:#F1EFEA; border-radius:999px;
+    padding:4px; margin-top:16px;
+  }
+  .period-btn{
+    border:none; background:transparent; padding:8px 18px; border-radius:999px;
+    font-family:'Inter'; font-weight:600; font-size:13px; color:var(--muted);
+    cursor:pointer; transition: background .15s ease, color .15s ease;
+  }
+  .period-btn.is-active{ background:var(--navy); color:#fff; }
+  .period-btn:hover:not(.is-active){ color:var(--ink); }
+
+  .section{ padding: 28px 40px; border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:6px; }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-head .hint{ font-size:13px; color:var(--muted); }
+  .section-intro{ font-size:13.5px; color:var(--muted); margin:6px 0 24px; max-width:680px; line-height:1.55; }
+
+  /* Regression formula + calculator */
+  .formula-strip{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:20px 24px; margin-bottom:26px;
+  }
+  .formula-strip .fchip{
+    background:#fff; border:1.5px solid var(--line); border-radius:12px;
+    padding:8px 14px; text-align:center; font-family:'Sora'; font-weight:700; font-size:13px;
+  }
+  .formula-strip .fop{ color:var(--muted); font-weight:700; font-size:16px; }
+  .formula-strip .farrow{ color:var(--muted); font-weight:700; font-size:18px; margin:0 4px; }
+  .formula-strip .fresult{
+    margin-left:auto; background:var(--purple); color:#fff; border-radius:12px;
+    padding:10px 22px; text-align:center; min-width:170px;
+  }
+  .formula-strip .fresult .flabel{ font-size:11px; color:rgba(255,255,255,0.75); font-weight:600; }
+  .formula-strip .fresult .fterm{ font-family:'Sora'; font-weight:800; font-size:22px; }
+
+  .calc-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:18px; }
+  .calc-card{ background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md); padding:16px 18px; }
+  .calc-card .row-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .calc-card h4{ font-size:12.5px; font-weight:700; }
+  .calc-card .live-val{ font-family:'Sora'; font-weight:800; font-size:16px; color:var(--purple); }
+  input[type="range"]{ width:100%; accent-color: var(--purple); cursor:pointer; }
+  .calc-card .range-labels{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px; }
+
+  /* Chart cards */
+  .chart-card{
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:22px 24px;
+  }
+  .chart-card + .chart-card{ margin-top:20px; }
+  .chart-card .chart-title{ font-size:14px; font-weight:700; margin-bottom:2px; }
+  .chart-card .unit-tag{ font-weight:600; color:var(--muted); font-size:12.5px; }
+  .chart-card .chart-sub{ font-size:12.5px; color:var(--muted); margin-bottom:16px; }
+  svg.chart{ width:100%; height:auto; overflow:visible; }
+  .axis-label{ font-size:10.5px; fill:var(--muted); font-family:'Inter'; }
+  .bar-rect{ cursor:pointer; transition: opacity .15s ease; }
+  .bar-rect:hover{ opacity:0.8; }
+
+  /* 4x4 Opportunity matrix */
+  .matrix-wrap{
+    display:grid;
+    grid-template-columns: 20px 90px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .matrix-ylabel{
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size:11px; color:var(--muted); text-align:center; white-space:nowrap;
+    align-self:center;
+  }
+  .matrix-rows{
+    display:grid; grid-template-rows: repeat(4, 1fr); gap:8px;
+  }
+  .matrix-row-label{
+    display:flex; align-items:center; justify-content:flex-end;
+    font-size:11.5px; font-weight:600; color:var(--muted); text-align:right;
+  }
+  .matrix-grid{
+    display:grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+    gap:8px; min-height:340px;
+  }
+  .matrix-cell{
+    border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:6px;
+    align-items:flex-start; justify-content:flex-start; overflow:hidden;
+  }
+  .zone-chip{
+    background:rgba(255,255,255,0.85); border-radius:8px; padding:5px 9px;
+    font-size:11px; line-height:1.3; max-width:100%; cursor:pointer;
+    transition: background .15s ease;
+  }
+  .zone-chip:hover{ background:#fff; }
+  .zone-chip .zc-name{ font-weight:700; font-family:'Noto Sans Thai','Sora'; display:block; }
+  .zone-chip .zc-val{ font-weight:600; color:var(--muted); display:block; font-size:10.5px; }
+
+  .matrix-xlabels{
+    display:grid; grid-template-columns: 110px repeat(4, 1fr);
+    font-size:11.5px; color:var(--muted); font-weight:600; text-align:center; margin-top:8px;
+  }
+  .matrix-xlabels span:first-child{ visibility:hidden; }
+  .matrix-xlabel-title{ font-size:11px; color:var(--muted); text-align:right; margin-top:4px; }
+
+  .matrix-legend{ display:flex; gap:18px; flex-wrap:wrap; margin-top:16px; }
+  .leg-item{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); font-weight:600; }
+  .leg-swatch{ width:12px; height:12px; border-radius:4px; }
+
+  .chart-tooltip{
+    position:absolute; pointer-events:none; background:var(--navy); color:#fff;
+    padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600;
+    transform: translate(-50%, -115%); opacity:0; transition: opacity .1s ease;
+    white-space:nowrap; z-index:10; font-family:'Inter','Noto Sans Thai';
+  }
+  .chart-tooltip.is-visible{ opacity:1; }
+
+  @media (max-width: 980px){
+    .calc-grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 4px; }
+    .section{ padding:24px 24px; }
+    .formula-strip .fresult{ margin-left:0; width:100%; }
+    .calc-grid{ grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+
+/* ===== feasibility.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --blue-tint: #E8ECFF;
+    --coral: #FF6B4A;
+    --coral-tint: #FFE8E2;
+    --navy: #14162B;
+    --navy-tint: #ECECF5;
+    --purple: #7C6FE0;
+    --purple-tint: #ECE9FC;
+    --green: #2FA97E;
+    --green-dark: #1E7A5A;
+    --green-tint: #E1F5EC;
+    --gold: #F2A93B;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; position:relative; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  .header-block{ padding: 32px 40px 8px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--green-dark);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--green); }
+  .header-block h1{ font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .header-block .th-line{ font-size:16px; font-weight:600; color:var(--ink); margin-top:8px; }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:660px; line-height:1.55; }
+
+  .verdict{
+    display:inline-flex; align-items:center; gap:10px;
+    margin-top:18px; padding:10px 18px; border-radius:999px;
+    background:var(--green-tint); color:var(--green-dark); font-weight:700; font-size:13.5px;
+  }
+  .verdict .dot{ width:8px; height:8px; border-radius:50%; background:var(--green); }
+
+  .section{ padding: 28px 40px; border-top:1px solid var(--line); }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:6px; }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-head .hint{ font-size:13px; color:var(--muted); }
+  .section-intro{ font-size:13.5px; color:var(--muted); margin:6px 0 24px; max-width:680px; line-height:1.55; }
+
+  /* KPI result strip */
+  .kpi-strip{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; margin-bottom:26px;
+  }
+  .kpi-card{
+    background:var(--green); color:#fff; border-radius:var(--radius-md); padding:18px 20px;
+  }
+  .kpi-card.is-warn{ background:var(--coral); }
+  .kpi-card .klabel{ font-size:11.5px; font-weight:600; opacity:0.85; text-transform:uppercase; letter-spacing:0.05em; }
+  .kpi-card .kval{ font-family:'Sora'; font-weight:800; font-size:24px; margin-top:6px; }
+  .kpi-card .ksub{ font-size:11.5px; opacity:0.85; margin-top:4px; }
+
+  /* Calculator sliders */
+  .calc-grid{ display:grid; grid-template-columns: repeat(5, 1fr); gap:16px; }
+  .calc-card{ background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md); padding:16px 18px; }
+  .calc-card .row-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; gap:6px; }
+  .calc-card h4{ font-size:12px; font-weight:700; line-height:1.3; }
+  .calc-card .live-val{ font-family:'Sora'; font-weight:800; font-size:14px; color:var(--green-dark); white-space:nowrap; }
+  input[type="range"]{ width:100%; accent-color: var(--green); cursor:pointer; }
+  .calc-card .range-labels{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); margin-top:6px; }
+
+  /* Pipeline stepper (reused pattern) */
+  .pipeline{ display:flex; align-items:center; gap:0; margin-bottom:26px; flex-wrap:wrap; }
+  .pipe-step{
+    display:flex; align-items:center; gap:10px;
+    background:#FBFAF8; border:1.5px solid var(--line); border-radius:999px;
+    padding:10px 16px 10px 12px; cursor:pointer;
+    transition: border-color .15s ease, background .15s ease;
+    font-size:13px; font-weight:600; color:var(--muted);
+  }
+  .pipe-step .idx{
+    width:22px; height:22px; border-radius:50%; background:var(--line); color:var(--muted);
+    display:flex; align-items:center; justify-content:center; font-family:'Sora'; font-weight:700; font-size:11px;
+    flex-shrink:0; transition: background .15s ease, color .15s ease;
+  }
+  .pipe-step:hover{ border-color:var(--green-dark); }
+  .pipe-step.is-active{ background:var(--green-dark); color:#fff; border-color:var(--green-dark); }
+  .pipe-step.is-active .idx{ background:#fff; color:var(--green-dark); }
+  .pipe-arrow{ color:var(--line); font-size:16px; padding:0 8px; flex-shrink:0; }
+
+  .demo-panel{
+    background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:24px 26px; min-height:220px;
+  }
+  .demo-panel .demo-label{
+    font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--muted); margin-bottom:16px;
+  }
+
+  /* Revenue stage */
+  .big-metric{ font-family:'Sora'; font-weight:800; font-size:34px; color:var(--green-dark); }
+  .big-metric-sub{ font-size:13px; color:var(--muted); margin-top:4px; }
+  .scale-bar{ height:14px; border-radius:8px; background:var(--line); margin-top:18px; overflow:hidden; }
+  .scale-bar > span{ display:block; height:100%; border-radius:8px; background:var(--green); }
+
+  /* Cost stage */
+  .stack-bar{ display:flex; height:36px; border-radius:10px; overflow:hidden; margin-bottom:16px; }
+  .stack-bar .seg{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; }
+  .cost-legend{ display:flex; gap:24px; flex-wrap:wrap; }
+  .cost-legend .li{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+  .cost-legend .sw{ width:12px; height:12px; border-radius:4px; }
+
+  /* Profit stage */
+  .bridge-row{ display:flex; align-items:flex-end; gap:24px; height:160px; }
+  .bridge-col{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; flex:1; height:100%; }
+  .bridge-col .bar{ width:56px; border-radius:8px 8px 0 0; }
+  .bridge-col .b-val{ font-family:'Sora'; font-weight:800; font-size:13px; margin-bottom:8px; }
+  .bridge-col .b-lbl{ font-size:11.5px; color:var(--muted); font-weight:600; margin-top:8px; }
+
+  /* ROI stage */
+  .roi-wrap{ display:flex; align-items:center; gap:32px; flex-wrap:wrap; }
+  .roi-ring{ position:relative; width:170px; height:170px; flex-shrink:0; }
+  .roi-ring svg{ transform: rotate(-90deg); }
+  .roi-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .roi-center .num{ font-family:'Sora'; font-weight:800; font-size:28px; }
+  .roi-center .lbl{ font-size:10.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.04em; }
+  .roi-rating{ font-family:'Sora'; font-weight:700; font-size:16px; margin-bottom:6px; }
+  .roi-desc{ font-size:13px; color:var(--muted); max-width:340px; line-height:1.5; }
+
+  /* Payback stage */
+  .timeline-track{ position:relative; height:14px; border-radius:8px; background:var(--line); margin:36px 0 12px; }
+  .timeline-fill{ position:absolute; left:0; top:0; height:100%; border-radius:8px; background:var(--green); }
+  .timeline-marker{
+    position:absolute; top:-30px; transform:translateX(-50%);
+    font-family:'Sora'; font-weight:800; font-size:13px; color:var(--green-dark);
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .timeline-marker .flag{
+    width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent;
+    border-top:8px solid var(--green-dark); margin-top:2px;
+  }
+  .timeline-scale{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+
+  /* Sensitivity stage */
+  .tornado{ display:flex; flex-direction:column; gap:10px; }
+  .tornado-row{ display:grid; grid-template-columns: 90px 1fr 100px; align-items:center; gap:12px; }
+  .tornado-row .t-label{ font-size:12.5px; font-weight:700; color:var(--muted); text-align:right; }
+  .tornado-track{ position:relative; height:22px; background:var(--line); border-radius:6px; }
+  .tornado-track .zero-line{ position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(20,22,43,0.2); }
+  .tornado-bar{ position:absolute; top:2px; bottom:2px; border-radius:4px; }
+  .tornado-row .t-val{ font-family:'Sora'; font-weight:700; font-size:12.5px; }
+  .t-val.is-neg{ color:var(--coral); }
+  .t-val.is-pos{ color:var(--green-dark); }
+
+  @media (max-width: 1080px){
+    .calc-grid{ grid-template-columns: repeat(3, 1fr); }
+    .kpi-strip{ grid-template-columns: 1fr; }
+  }
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 4px; }
+    .section{ padding:24px 24px; }
+    .calc-grid{ grid-template-columns: repeat(2, 1fr); }
+    .pipe-arrow{ display:none; }
+    .roi-wrap{ flex-direction:column; align-items:flex-start; }
+    .tornado-row{ grid-template-columns: 70px 1fr 80px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+
+/* ===== decision-support.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF;
+    --coral: #FF6B4A;
+    --navy: #14162B;
+    --purple: #7C6FE0;
+    --green: #2FA97E;
+    --green-dark: #1E7A5A;
+
+    --gold: #F2A93B;
+    --gold-dark: #A56A0A;
+    --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1080px; margin: 0 auto; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+    position:relative;
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  /* ---------- Thesis header ---------- */
+  .thesis{
+    padding: 44px 48px 28px;
+    text-align:center;
+  }
+  .thesis .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12px; font-weight:700; color:var(--gold-dark);
+    text-transform:uppercase; letter-spacing:0.1em; margin-bottom:18px;
+  }
+  .thesis .eyebrow .swatch{ width:8px; height:8px; border-radius:50%; background:var(--gold); }
+  .thesis h1{
+    font-size: clamp(22px, 3vw, 32px); font-weight:800; letter-spacing:-0.01em; line-height:1.4;
+  }
+  .thesis h1 s{ color:var(--muted); font-weight:600; text-decoration-color: var(--coral); text-decoration-thickness:2px; }
+  .thesis h1 .emph{ color:var(--gold-dark); }
+  .thesis .sub{ font-size:14.5px; color:var(--muted); margin-top:14px; font-weight:500; }
+
+  /* ---------- Hero recommendation (the "one picture") ---------- */
+  .hero{
+    margin: 0 48px 8px;
+    background: linear-gradient(155deg, #FFF8EC 0%, #FBF6EE 60%, #FDEEDA 100%);
+    border: 1px solid #F2DFB8;
+    border-radius: var(--radius-lg);
+    padding: 40px 40px 34px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stamp{
+    position:absolute; top:26px; right:34px;
+    width:112px; height:112px; border-radius:50%;
+    border:2.5px dashed var(--gold-dark);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transform: rotate(-10deg);
+    color:var(--gold-dark);
+    background: rgba(255,255,255,0.5);
+  }
+  .stamp .s-top{ font-family:'Sora'; font-weight:800; font-size:12px; letter-spacing:0.06em; }
+  .stamp .s-num{ font-family:'Sora'; font-weight:800; font-size:22px; margin:2px 0; }
+  .stamp .s-bottom{ font-size:8.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; opacity:0.85; }
+
+  .hero .h-label{
+    font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--gold-dark); margin-bottom:10px;
+  }
+  .hero h2{
+    font-size: clamp(22px, 3.4vw, 30px); font-weight:800; letter-spacing:-0.015em; line-height:1.25;
+    max-width:520px;
+  }
+  .hero .h-sub{ font-size:14px; color:#7A6435; margin-top:10px; max-width:480px; line-height:1.55; font-weight:500; }
+
+  .hero-stats{ display:flex; gap:14px; margin-top:26px; flex-wrap:wrap; }
+  .hstat{ background:rgba(255,255,255,0.7); border:1px solid #F2DFB8; border-radius:14px; padding:12px 18px; min-width:140px; }
+  .hstat .hs-label{ font-size:10.5px; font-weight:700; color:var(--gold-dark); text-transform:uppercase; letter-spacing:0.05em; }
+  .hstat .hs-val{ font-family:'Sora'; font-weight:800; font-size:19px; margin-top:4px; color:var(--ink); }
+
+  /* ---------- Layer synthesis strip ---------- */
+  .synth{ padding: 30px 48px 6px; }
+  .synth .s-title{ font-size:13px; font-weight:700; color:var(--muted); margin-bottom:14px; text-transform:uppercase; letter-spacing:0.06em; }
+  .synth-grid{ display:grid; grid-template-columns: repeat(6, 1fr); gap:10px; }
+  .synth-chip{
+    display:block; text-decoration:none; border-radius:14px; padding:14px 12px;
+    border:1px solid var(--line); transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .synth-chip:hover{ transform: translateY(-3px); box-shadow: 0 10px 20px -12px rgba(20,22,43,0.25); }
+  .synth-chip .sc-num{ font-family:'Sora'; font-weight:800; font-size:11px; }
+  .synth-chip .sc-title{ font-family:'Sora'; font-weight:700; font-size:12px; margin-top:8px; line-height:1.3; }
+  .synth-chip .sc-note{ font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4; }
+  .synth-chip.current{ cursor:default; }
+  .synth-chip.current:hover{ transform:none; box-shadow:none; }
+
+  /* ---------- Format decision ---------- */
+  .format-section{ padding: 30px 48px 8px; }
+  .format-section h3{ font-size:17px; font-weight:700; }
+  .format-section .f-sub{ font-size:13px; color:var(--muted); margin:6px 0 20px; max-width:600px; line-height:1.55; }
+
+  .format-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; }
+  .format-card{
+    border-radius:var(--radius-md); padding:16px 16px 18px; border:1.5px solid var(--line);
+    background:#FBFAF8;
+  }
+  .format-card.chosen{
+    background: var(--gold-tint); border-color: var(--gold);
+    position:relative;
+  }
+  .format-card.chosen::before{
+    content:'✓ Chosen'; position:absolute; top:-11px; left:14px;
+    background:var(--gold-dark); color:#fff; font-size:10.5px; font-weight:700;
+    padding:3px 10px; border-radius:999px;
+  }
+  .format-card h4{ font-size:13.5px; font-weight:700; margin-bottom:10px; margin-top:4px; }
+  .format-card ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .format-card li{ font-size:11.5px; line-height:1.4; display:flex; gap:6px; }
+  .format-card li.good{ color:var(--green-dark); }
+  .format-card li.bad{ color:var(--coral); }
+  .format-card li .mark{ flex-shrink:0; font-weight:800; }
+
+  /* ---------- Why this format ---------- */
+  .why-section{ padding: 26px 48px 8px; }
+  .why-section h3{ font-size:17px; font-weight:700; margin-bottom:16px; }
+  .why-list{ display:flex; flex-direction:column; gap:12px; }
+  .why-item{ display:flex; gap:14px; align-items:flex-start; }
+  .why-item .wi-icon{
+    width:30px; height:30px; border-radius:9px; background:var(--gold-tint); color:var(--gold-dark);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:14px; font-weight:800;
+    font-family:'Sora';
+  }
+  .why-item p{ margin:0; font-size:13.5px; line-height:1.55; color:var(--ink); }
+  .why-item p b{ font-weight:700; }
+
+  /* ---------- Business actions ---------- */
+  .actions-section{ padding: 26px 48px 40px; }
+  .actions-section h3{ font-size:17px; font-weight:700; margin-bottom:16px; }
+  .action-list{ display:flex; flex-direction:column; gap:0; border-top:1px solid var(--line); }
+  .action-item{ display:flex; gap:16px; padding:16px 0; border-bottom:1px solid var(--line); align-items:flex-start; }
+  .action-item .a-num{
+    font-family:'Sora'; font-weight:800; font-size:14px; color:var(--gold-dark);
+    width:26px; flex-shrink:0;
+  }
+  .action-item .a-th{ font-weight:700; font-family:'Noto Sans Thai','Sora'; font-size:14px; }
+  .action-item .a-en{ font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.5; }
+
+  .closing{
+    margin: 6px 48px 40px; text-align:center; padding:22px; border-radius:var(--radius-md);
+    background:var(--navy); color:#fff; font-size:13.5px; font-weight:500; line-height:1.6;
+    font-family:'Noto Sans Thai','Inter';
+  }
+  .closing b{ color:var(--gold); }
+
+  @media (max-width: 980px){
+    .synth-grid{ grid-template-columns: repeat(3, 1fr); }
+    .format-grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 720px){
+    .topbar{ padding:20px 24px; }
+    .thesis{ padding:32px 24px 20px; }
+    .hero{ margin:0 20px 8px; padding:28px 22px 26px; }
+    .stamp{ position:static; margin: 0 0 18px; transform:rotate(-6deg); }
+    .synth{ padding:26px 24px 6px; }
+    .synth-grid{ grid-template-columns: repeat(2, 1fr); }
+    .format-section, .why-section, .actions-section{ padding-left:24px; padding-right:24px; }
+    .format-grid{ grid-template-columns: 1fr; }
+    .closing{ margin:6px 24px 32px; }
+  }
+
+
+/* ===== onepage-result.html ===== */
+
+  :root{
+    --bg: #F6F5F2;
+    --card: #FFFFFF;
+    --ink: #14162B;
+    --muted: #6B6F80;
+    --line: #E7E5DF;
+
+    --blue: #3E63FF; --blue-tint: #E8ECFF;
+    --coral: #FF6B4A; --coral-tint: #FFE8E2;
+    --navy: #14162B; --navy-tint: #ECECF5;
+    --purple: #7C6FE0; --purple-tint: #ECE9FC;
+    --green: #2FA97E; --green-dark: #1E7A5A; --green-tint: #E1F5EC;
+    --gold: #F2A93B; --gold-dark: #A56A0A; --gold-tint: #FDEEDA;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+  }
+
+  *{box-sizing:border-box;}
+  html{ scroll-behavior:smooth; }
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter','Noto Sans Thai',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  h1,h2,h3,h4{ font-family:'Sora','Noto Sans Thai',system-ui,sans-serif; margin:0; }
+  a{ color:inherit; }
+
+  .page{ max-width: 1240px; margin: 0 auto; }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    overflow:hidden;
+    border:1px solid rgba(20,22,43,0.04);
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 24px 40px; border-bottom:1px solid var(--line);
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px;height:38px; border-radius:11px; background:var(--navy);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+  }
+  .brand-name{ font-family:'Sora'; font-weight:700; font-size:15px; line-height:1.2; }
+  .brand-name span{
+    display:block; font-family:'Inter'; font-weight:500; font-size:11px;
+    color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .back-link{
+    display:flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; color:var(--muted);
+    text-decoration:none; padding:10px 16px; border-radius:999px;
+    border:1px solid var(--line); transition: color .15s ease, border-color .15s ease;
+  }
+  .back-link:hover{ color:var(--ink); border-color:var(--ink); }
+
+  .header-block{ padding: 32px 40px 20px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;
+  }
+  .eyebrow .swatch{ width:9px; height:9px; border-radius:50%; background:var(--ink); }
+  .header-block h1{ font-size: clamp(24px, 3.2vw, 34px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .header-block .sub{ color:var(--muted); font-size:14.5px; margin-top:8px; max-width:620px; line-height:1.55; }
+
+  /* Quick nav */
+  .quicknav{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:22px;
+    position:sticky; top:0; z-index:5; background:var(--card); padding:10px 0;
+  }
+  .qn-btn{
+    display:flex; align-items:center; gap:8px;
+    background:#F1EFEA; border:1.5px solid transparent; border-radius:999px;
+    padding:9px 16px; font-size:13px; font-weight:600; color:var(--muted);
+    text-decoration:none; cursor:pointer; transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .qn-btn .qn-dot{ width:8px; height:8px; border-radius:50%; }
+  .qn-btn.is-active{ background:var(--ink); color:#fff; }
+  .qn-btn:hover:not(.is-active){ border-color:var(--ink); color:var(--ink); }
+
+  .section{ padding: 30px 40px; border-top:1px solid var(--line); scroll-margin-top: 90px; }
+  .section-head{ display:flex; align-items:baseline; gap:12px; margin-bottom:6px; flex-wrap:wrap; }
+  .section-head .s-num{
+    font-family:'Sora'; font-weight:800; font-size:12px; color:#fff;
+    width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .section-head h2{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .section-intro{ font-size:13.5px; color:var(--muted); margin:8px 0 22px; max-width:680px; line-height:1.55; }
+
+  /* Output 1: Ranking table */
+  table.rank-table{ width:100%; border-collapse: collapse; }
+  table.rank-table th{
+    text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--muted); padding:0 12px 12px; border-bottom:1px solid var(--line);
+    cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  table.rank-table th:hover{ color:var(--ink); }
+  table.rank-table th .arrow{ font-size:10px; margin-left:3px; opacity:0.5; }
+  table.rank-table th.sorted .arrow{ opacity:1; color:var(--blue); }
+  table.rank-table td{ padding:16px 12px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:middle; }
+  table.rank-table tr:last-child td{ border-bottom:none; }
+  table.rank-table tr.rank-1{ background:var(--green-tint); }
+  .rank-badge{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:50%; font-family:'Sora'; font-weight:800; font-size:12px;
+    background:var(--line); color:var(--muted);
+  }
+  tr.rank-1 .rank-badge{ background:var(--green); color:#fff; }
+  .area-name{ font-weight:700; font-family:'Sora'; }
+  .score-cell{ display:flex; align-items:center; gap:10px; }
+  .score-bar{ width:80px; height:6px; border-radius:4px; background:var(--line); overflow:hidden; }
+  .score-bar > span{ display:block; height:100%; border-radius:4px; background:var(--blue); }
+  .level-badge{ display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .lvl-low{ background:var(--green-tint); color:var(--green-dark); }
+  .lvl-medium{ background:var(--gold-tint); color:var(--gold-dark); }
+  .lvl-high{ background:var(--coral-tint); color:var(--coral); }
+
+  /* Output 2: Map */
+  .map-legend{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .legend-chip{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 14px; border-radius:999px; border:1.5px solid var(--line);
+    font-size:13px; font-weight:600; cursor:pointer; background:#fff;
+    transition: border-color .15s ease, opacity .15s ease; user-select:none;
+  }
+  .legend-chip .dot{ width:10px; height:10px; border-radius:50%; }
+  .legend-chip.is-off{ opacity:0.4; }
+  .legend-chip:hover{ border-color:var(--ink); }
+  #resultMap{ width:100%; height:400px; border-radius:var(--radius-md); border:1px solid var(--line); overflow:hidden; }
+  .leaflet-popup-content-wrapper{ border-radius:12px; font-family:'Inter','Noto Sans Thai'; }
+  .popup-title{ font-family:'Sora'; font-weight:700; font-size:13.5px; margin-bottom:3px; }
+  .popup-tag{ display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; margin-bottom:6px; }
+  .popup-desc{ font-size:12.5px; color:var(--muted); line-height:1.4; }
+
+  /* Output 3: Review Insight */
+  table.topic-table{ width:100%; border-collapse: collapse; }
+  table.topic-table th{
+    text-align:left; font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--muted); padding:0 12px 10px; border-bottom:1px solid var(--line);
+  }
+  table.topic-table td{ padding:14px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  table.topic-table tr:last-child td{ border-bottom:none; }
+  table.topic-table td.name{ font-weight:700; font-family:'Sora'; }
+  .freq-bar-wrap{ display:flex; align-items:center; gap:10px; }
+  .freq-bar{ flex:1; height:6px; border-radius:4px; background:var(--line); overflow:hidden; min-width:60px; }
+  .freq-bar > span{ display:block; height:100%; border-radius:4px; background:var(--navy); }
+  .freq-pct{ font-family:'Sora'; font-weight:700; font-size:13px; width:36px; text-align:right; }
+  .sentiment-badge{ display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .sent-positive{ background:var(--green-tint); color:var(--green-dark); }
+  .sent-negative{ background:var(--coral-tint); color:var(--coral); }
+  .sent-mixed{ background:var(--gold-tint); color:var(--gold-dark); }
+
+  /* Output 4: Financial */
+  .fin-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; }
+  .fin-card{ background:#FBFAF8; border:1px solid var(--line); border-radius:var(--radius-md); padding:20px; }
+  .fin-card .fc-icon{
+    width:34px; height:34px; border-radius:9px; background:var(--green-tint);
+    display:flex; align-items:center; justify-content:center; margin-bottom:14px;
+  }
+  .fin-card .fc-label{ font-size:12px; font-weight:600; color:var(--muted); }
+  .fin-card .fc-val{ font-family:'Sora'; font-weight:800; font-size:22px; margin-top:6px; color:var(--ink); }
+
+  .bottom-cta{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    padding: 26px 40px 36px;
+  }
+  .bottom-cta p{ margin:0; font-size:13.5px; color:var(--muted); max-width:440px; line-height:1.5; }
+  .btn-dark{
+    background:var(--ink); color:#fff; border:none; padding:14px 26px; border-radius:999px;
+    font-family:'Inter'; font-weight:600; font-size:14px; cursor:pointer; text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px; transition: background .15s ease;
+  }
+  .btn-dark:hover{ background:#25274a; }
+
+  @media (max-width: 980px){
+    .fin-grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 880px){
+    .topbar{ padding:20px 24px; }
+    .header-block{ padding:26px 24px 16px; }
+    .section{ padding:24px 24px; }
+    table.rank-table{ display:block; overflow-x:auto; }
+    .bottom-cta{ padding:24px; flex-direction:column; align-items:flex-start; }
+  }
+  @media (max-width: 520px){
+    .fin-grid{ grid-template-columns: 1fr; }
+    #resultMap{ height:320px; }
+  }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } *{ transition:none !important; } }
+
+</style>
+</head>
+<body>
+
+<div id="pageFade">
+  <div class="pf-mark">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<section id="page-index" class="app-page" style="display:block;">
+
+
+<div class="page">
+  <div class="card">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+
+      <button class="btn-pill" id="startAnalysisBtn">OnePage Result</button>
+    </div>
+
+    <!-- Headline -->
+    <div class="headline-row">
+      <h1>Beef Noodle Shop Location Analysis</h1>
+      <p>Before you sign a lease, know if the bowl sells. We score any address across six layers of data.</p>
+    </div>
+
+    <!-- Split content -->
+    <div class="split">
+
+      <!-- LEFT -->
+      <div class="left">
+        <div class="eyebrow">Get started with the study</div>
+        <h2>Which layer do you want to open first?</h2>
+
+        <div class="search-row">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="text" placeholder="Search a district, street, or address">
+          <button type="button">Search</button>
+        </div>
+
+        <div class="tile-grid" id="tileGrid">
+
+          <button class="tile tile-blue" data-layer="1" data-name="Area Analysis">
+            <span class="num">01</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Area Analysis</span>
+              <span class="tag">Foot traffic, demographics, rent per square meter</span>
+            </span>
+          </button>
+
+          <button class="tile tile-coral" data-layer="2" data-name="Competitor Intelligence">
+            <span class="num">02</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Competitor Intelligence</span>
+              <span class="tag">Who's already serving noodles nearby, and how well</span>
+            </span>
+          </button>
+
+          <button class="tile tile-navy" data-layer="3" data-name="Review Analytics (NLP)">
+            <span class="num">03</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Review Analytics (NLP)</span>
+              <span class="tag">What diners actually complain about, mined from reviews</span>
+            </span>
+          </button>
+
+          <button class="tile tile-purple" data-layer="4" data-name="Predictive Analytics">
+            <span class="num">04</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Predictive Analytics</span>
+              <span class="tag">Forecast sales before you sign the lease</span>
+            </span>
+          </button>
+
+          <button class="tile tile-green" data-layer="5" data-name="Feasibility">
+            <span class="num">05</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Feasibility</span>
+              <span class="tag">Setup cost, breakeven point, margin check</span>
+            </span>
+          </button>
+
+          <button class="tile tile-gold" data-layer="6" data-name="Decision Support">
+            <span class="num">06</span>
+            <span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>
+              <span class="title">Decision Support</span>
+              <span class="tag">One score, one clear go / no-go recommendation</span>
+            </span>
+          </button>
+
+        </div>
+
+        <div class="tap-hint" id="tapHint">Tap a layer to open it</div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right">
+        <h3>We analyze in six layers.</h3>
+        <p class="sub">Like a real bowl, the answer is built up one layer at a time. Every location gets stacked through all six before we give you a verdict.</p>
+
+        <div class="bowl" id="bowlDiagram">
+          <div class="bowl-row" data-layer="1"><span class="bowl-idx">01</span><span class="swatch" style="background:var(--blue)"></span><span class="bowl-label">Area Analysis</span></div>
+          <div class="bowl-row" data-layer="2"><span class="bowl-idx">02</span><span class="swatch" style="background:var(--coral)"></span><span class="bowl-label">Competitor Intelligence</span></div>
+          <div class="bowl-row" data-layer="3"><span class="bowl-idx">03</span><span class="swatch" style="background:var(--navy)"></span><span class="bowl-label">Review Analytics (NLP)</span></div>
+          <div class="bowl-row" data-layer="4"><span class="bowl-idx">04</span><span class="swatch" style="background:var(--purple)"></span><span class="bowl-label">Predictive Analytics</span></div>
+          <div class="bowl-row" data-layer="5"><span class="bowl-idx">05</span><span class="swatch" style="background:var(--green)"></span><span class="bowl-label">Feasibility</span></div>
+          <div class="bowl-row" data-layer="6"><span class="bowl-idx">06</span><span class="swatch" style="background:var(--gold)"></span><span class="bowl-label">Decision Support</span></div>
+        </div>
+
+        <div class="layer-list">
+          <div class="layer-item">
+            <span class="dot" style="background:var(--blue)"></span>
+            <div><h4>Area Analysis</h4><p>Population density, income, foot traffic, and rent benchmarks for the block.</p></div>
+          </div>
+          <div class="layer-item">
+            <span class="dot" style="background:var(--coral)"></span>
+            <div><h4>Competitor Intelligence</h4><p>Every noodle shop within range, mapped by rating, price, and menu overlap.</p></div>
+          </div>
+          <div class="layer-item">
+            <span class="dot" style="background:var(--navy)"></span>
+            <div><h4>Review Analytics (NLP)</h4><p>Common complaints and praise pulled from thousands of local reviews.</p></div>
+          </div>
+          <div class="layer-item">
+            <span class="dot" style="background:var(--purple)"></span>
+            <div><h4>Predictive Analytics</h4><p>A sales forecast modeled on comparable openings nearby.</p></div>
+          </div>
+          <div class="layer-item">
+            <span class="dot" style="background:var(--green)"></span>
+            <div><h4>Feasibility</h4><p>Build-out cost, breakeven timeline, and margin under real rent.</p></div>
+          </div>
+          <div class="layer-item" style="border-bottom:none;">
+            <span class="dot" style="background:var(--gold)"></span>
+            <div><h4>Decision Support</h4><p>Everything above, reduced to one score and one recommendation.</p></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+</section>
+
+<section id="page-area-analysis" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>Layer 01 · Area Analysis</div>
+      <h1>Area Analysis</h1>
+      <div class="th-line">ดูว่าพื้นที่ใดมีลูกค้าเป้าหมายสูง</div>
+      <p class="sub">We score the selected zone across five variables, then map exactly where your target customers, competitors, and open opportunity sit.</p>
+      <div class="verdict"><span class="dot"></span>ศักยภาพโซนนี้: สูง — Strong potential for a new shop</div>
+    </div>
+
+    <!-- Variable evaluation -->
+    <div class="section">
+      <div class="section-head">
+        <h2>ตัวอย่างตัวแปร · Variables evaluated</h2>
+        <span class="hint">Sample scoring shown — connects to live data next</span>
+      </div>
+
+      <div class="var-grid">
+
+        <div class="var-card">
+          <div class="icon" style="background:var(--blue-tint)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z" stroke="var(--blue)" stroke-width="1.8"/><circle cx="12" cy="9" r="2.4" stroke="var(--blue)" stroke-width="1.8"/></svg>
+          </div>
+          <h4>Population density</h4>
+          <div class="val">82<span style="font-size:13px;color:var(--muted);font-weight:600;">/100</span></div>
+          <span class="level level-high">High</span>
+          <div class="gauge"><span style="width:82%;background:var(--blue);"></span></div>
+          <p class="desc">Dense residential + office mix within 500m radius.</p>
+        </div>
+
+        <div class="var-card">
+          <div class="icon" style="background:var(--green-tint)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5S7 5.6 7 7.5 9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h4>Income</h4>
+          <div class="val">65<span style="font-size:13px;color:var(--muted);font-weight:600;">/100</span></div>
+          <span class="level level-medium">Medium</span>
+          <div class="gauge"><span style="width:65%;background:var(--green);"></span></div>
+          <p class="desc">Mid-to-upper household income, price-tolerant.</p>
+        </div>
+
+        <div class="var-card">
+          <div class="icon" style="background:var(--purple-tint)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12l5-7 4 5 3-4 6 6" stroke="var(--purple)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="6" r="1.6" fill="var(--purple)"/></svg>
+          </div>
+          <h4>Tourist volume</h4>
+          <div class="val">48<span style="font-size:13px;color:var(--muted);font-weight:600;">/100</span></div>
+          <span class="level level-medium">Medium</span>
+          <div class="gauge"><span style="width:48%;background:var(--purple);"></span></div>
+          <p class="desc">Some walk-through traffic, not a tourist hub.</p>
+        </div>
+
+        <div class="var-card">
+          <div class="icon" style="background:var(--coral-tint)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="9" rx="1.5" stroke="var(--coral)" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="var(--coral)" stroke-width="1.8"/></svg>
+          </div>
+          <h4>Factory workers</h4>
+          <div class="val">30<span style="font-size:13px;color:var(--muted);font-weight:600;">/100</span></div>
+          <span class="level level-low">Low</span>
+          <div class="gauge"><span style="width:30%;background:var(--coral);"></span></div>
+          <p class="desc">Few industrial sites nearby to drive lunch rush.</p>
+        </div>
+
+        <div class="var-card">
+          <div class="icon" style="background:var(--gold-tint)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="#a56a0a" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="#a56a0a" stroke-width="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.5" stroke="#a56a0a" stroke-width="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.5" stroke="#a56a0a" stroke-width="1.8"/></svg>
+          </div>
+          <h4>Nearby places</h4>
+          <div class="val">74<span style="font-size:13px;color:var(--muted);font-weight:600;">/100</span></div>
+          <span class="level level-high">High</span>
+          <div class="gauge"><span style="width:74%;background:#a56a0a;"></span></div>
+          <p class="desc">Offices, a BTS station, and a school within reach.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-head">
+        <h2>แผนที่พื้นที่แบบโต้ตอบ · Interactive map</h2>
+        <span class="hint">Click a marker for details · click a legend chip to filter</span>
+      </div>
+
+      <div class="map-legend" id="legend">
+        <div class="legend-chip" data-group="high"><span class="dot" style="background:var(--green)"></span>พื้นที่ลูกค้าสูง</div>
+        <div class="legend-chip" data-group="competitor"><span class="dot" style="background:var(--coral)"></span>จุดคู่แข่ง</div>
+        <div class="legend-chip" data-group="gap"><span class="dot" style="background:var(--purple)"></span>พื้นที่ว่างทางการตลาด</div>
+        <div class="legend-chip" data-group="recommend"><span class="dot" style="background:var(--blue)"></span>จุดแนะนำสำหรับเปิดร้าน</div>
+      </div>
+
+      <div id="map"></div>
+    </div>
+
+    <!-- Review summary -->
+    <div class="section" style="border-bottom:none;">
+      <div class="section-head">
+        <h2>Topic summary</h2>
+        <span class="hint">Pulled from nearby review analytics — Layer 03</span>
+      </div>
+
+      <table class="topic-table">
+        <thead>
+          <tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">Taste</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:40%;"></span></div><span class="freq-pct">40%</span></div></td>
+            <td><span class="sentiment-badge sent-positive">Positive</span></td>
+          </tr>
+          <tr>
+            <td class="name">Parking</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:25%;"></span></div><span class="freq-pct">25%</span></div></td>
+            <td><span class="sentiment-badge sent-negative">Negative</span></td>
+          </tr>
+          <tr>
+            <td class="name">Waiting time</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:20%;"></span></div><span class="freq-pct">20%</span></div></td>
+            <td><span class="sentiment-badge sent-negative">Negative</span></td>
+          </tr>
+          <tr>
+            <td class="name">Price</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:15%;"></span></div><span class="freq-pct">15%</span></div></td>
+            <td><span class="sentiment-badge sent-mixed">Mixed</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+
+</section>
+
+<section id="page-competitor-intelligence" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>Layer 02 · Competitor Intelligence</div>
+      <h1>Competitor Intelligence</h1>
+      <div class="th-line">คำนวณ Competition Score จาก Rating × Review Count × Popularity</div>
+      <p class="sub">Counting competitors isn't enough — a shop with 5 weak competitors nearby can be safer than one with a single dominant player. We score each competitor's strength, then roll it up into one index for the zone.</p>
+      <div class="verdict"><span class="dot"></span>ระดับการแข่งขันโซนนี้: ปานกลาง — Moderate competition, one strong player nearby</div>
+    </div>
+
+    <!-- Competition Score formula -->
+    <div class="section">
+      <div class="section-head"><h2>Competition Score</h2><span class="hint">Per-competitor, multiplicative</span></div>
+      <p class="section-intro">Each competitor gets one score built by multiplying how good they are, how many people vouch for them, and how visible they are right now. A high score on all three compounds fast — that's the shop to watch.</p>
+
+      <div class="formula-strip">
+        <div class="fchip"><div class="fterm">Rating</div><span class="flabel">0–5 stars</span></div>
+        <span class="fop">×</span>
+        <div class="fchip"><div class="fterm">Review Count</div><span class="flabel">total reviews</span></div>
+        <span class="fop">×</span>
+        <div class="fchip"><div class="fterm">Popularity</div><span class="flabel">0–100 index</span></div>
+        <div class="fresult"><div class="fterm" id="calcResult">50.8</div><span class="flabel">Score</span></div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="calc-card">
+          <div class="row-top"><h4>Rating</h4><span class="live-val" id="ratingVal">4.6</span></div>
+          <input type="range" id="ratingSlider" min="0" max="5" step="0.1" value="4.6">
+          <div class="range-labels"><span>0</span><span>5</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Review Count</h4><span class="live-val" id="reviewVal">1,200</span></div>
+          <input type="range" id="reviewSlider" min="0" max="2000" step="10" value="1200">
+          <div class="range-labels"><span>0</span><span>2,000</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Popularity</h4><span class="live-val" id="popVal">92</span></div>
+          <input type="range" id="popSlider" min="0" max="100" step="1" value="92">
+          <div class="range-labels"><span>0</span><span>100</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Competitor Strength -->
+    <div class="section">
+      <div class="section-head"><h2>Competitor Strength</h2><span class="hint">Zone-wide index</span></div>
+      <p class="section-intro">= Number of competitors + Rating + Review count + Popularity — each normalized to 0–100, then combined into one index for the whole zone. This is what tells you whether the competition is crowded, strong, or both.</p>
+
+      <div class="strength-wrap">
+        <div class="gauge-ring">
+          <svg width="200" height="200" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="16"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="var(--coral)" stroke-width="16"
+                    stroke-dasharray="540.4" stroke-dashoffset="216" stroke-linecap="round"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="num">60</div>
+            <div class="lbl">Strength Index<br>/ 100</div>
+          </div>
+        </div>
+
+        <div class="strength-bars">
+          <div class="strength-bar-row">
+            <span class="lbl">Number of competitors</span>
+            <div class="track"><span style="width:60%;background:var(--coral);"></span></div>
+            <span class="pct">60</span>
+          </div>
+          <div class="strength-bar-row">
+            <span class="lbl">Rating (avg)</span>
+            <div class="track"><span style="width:82%;background:var(--blue);"></span></div>
+            <span class="pct">82</span>
+          </div>
+          <div class="strength-bar-row">
+            <span class="lbl">Review count (avg)</span>
+            <div class="track"><span style="width:49%;background:var(--purple);"></span></div>
+            <span class="pct">49</span>
+          </div>
+          <div class="strength-bar-row">
+            <span class="lbl">Popularity (avg)</span>
+            <div class="track"><span style="width:50%;background:var(--gold);"></span></div>
+            <span class="pct">50</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Competitor table -->
+    <div class="section" style="border-bottom:none;">
+      <div class="section-head"><h2>Competitors in range</h2><span class="hint">Click a column to sort</span></div>
+      <p class="section-intro">Six shops within 600m, ranked by Competition Score. Notice how low review counts pull scores down even with a decent rating — a new shop isn't automatically "safe" competition.</p>
+
+      <table class="comp-table" id="compTable">
+        <thead>
+          <tr>
+            <th data-key="name">Name</th>
+            <th data-key="rating">Rating <span class="arrow">↕</span></th>
+            <th data-key="reviews">Reviews <span class="arrow">↕</span></th>
+            <th data-key="popularity">Popularity <span class="arrow">↕</span></th>
+            <th data-key="distance">Distance <span class="arrow">↕</span></th>
+            <th data-key="score" class="sorted">Score <span class="arrow">↓</span></th>
+          </tr>
+        </thead>
+        <tbody id="compBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+</section>
+
+<section id="page-review-analytics" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>Layer 03 · Review Analytics</div>
+      <h1>Review Analytics (NLP)</h1>
+      <div class="th-line">Topic Modeling + Sentiment → แปลงคำรีวิวเป็น Business Action</div>
+      <p class="sub">วิเคราะห์ข้อความรีวิวด้วย NLP — every review gets broken down, tagged, and scored, so the loudest complaint and the loudest compliment both surface in numbers you can act on.</p>
+      <div class="verdict"><span class="dot"></span>เสียงลูกค้าเด่นชัดที่สุด: ที่จอดรถ — Parking is the #1 recurring complaint</div>
+    </div>
+
+    <!-- Pipeline -->
+    <div class="section">
+      <div class="section-head"><h2>How a review becomes an insight</h2><span class="hint">Click a stage to see it happen</span></div>
+      <p class="section-intro">One real-looking review, run through all five stages. Click each stage below to watch it transform.</p>
+
+      <div class="pipeline" id="pipeline">
+        <div class="pipe-step is-active" data-stage="1"><span class="idx">1</span>Reviews</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="2"><span class="idx">2</span>Text Cleaning</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="3"><span class="idx">3</span>Topic Classification</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="4"><span class="idx">4</span>Sentiment Analysis</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="5"><span class="idx">5</span>Frequency Analysis</div>
+      </div>
+
+      <div class="demo-panel">
+
+        <div class="demo-stage" data-panel="1">
+          <div class="demo-label">Stage 1 · Raw review</div>
+          <div class="raw-review">"ร้านอร่อยมาก น้ำซุปกลมกล่อม แต่ที่จอดรถน้อยมาก รอคิวนานเกินไป"</div>
+        </div>
+
+        <div class="demo-stage" data-panel="2" style="display:none;">
+          <div class="demo-label">Stage 2 · Cleaned tokens (stopwords removed)</div>
+          <div class="token-row">
+            <span class="token">อร่อยมาก</span>
+            <span class="token">น้ำซุป</span>
+            <span class="token">กลมกล่อม</span>
+            <span class="token stop">แต่</span>
+            <span class="token">ที่จอดรถ</span>
+            <span class="token">น้อยมาก</span>
+            <span class="token">รอคิว</span>
+            <span class="token">นานเกินไป</span>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="3" style="display:none;">
+          <div class="demo-label">Stage 3 · Tokens grouped into topics</div>
+          <div class="topic-row">
+            <span class="topic-chip" style="background:var(--green-tint);color:var(--green);">Taste <span class="words">อร่อยมาก, น้ำซุป, กลมกล่อม</span></span>
+            <span class="topic-chip" style="background:var(--coral-tint);color:var(--coral);">Parking <span class="words">ที่จอดรถ, น้อยมาก</span></span>
+            <span class="topic-chip" style="background:var(--gold-tint);color:#a56a0a;">Waiting time <span class="words">รอคิว, นานเกินไป</span></span>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="4" style="display:none;">
+          <div class="demo-label">Stage 4 · Sentiment scored per topic</div>
+          <div class="sent-row">
+            <div class="sent-item"><span class="topic-name">Taste</span><span class="sentiment-badge sent-positive">Positive</span></div>
+            <div class="sent-item"><span class="topic-name">Parking</span><span class="sentiment-badge sent-negative">Negative</span></div>
+            <div class="sent-item"><span class="topic-name">Waiting time</span><span class="sentiment-badge sent-negative">Negative</span></div>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="5" style="display:none;">
+          <div class="demo-label">Stage 5 · Aggregated across all reviews in the zone</div>
+          <table class="topic-table">
+            <thead><tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="name">Taste</td>
+                <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:40%;"></span></div><span class="freq-pct">40%</span></div></td>
+                <td><span class="sentiment-badge sent-positive">Positive</span></td>
+              </tr>
+              <tr>
+                <td class="name">Parking</td>
+                <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:25%;"></span></div><span class="freq-pct">25%</span></div></td>
+                <td><span class="sentiment-badge sent-negative">Negative</span></td>
+              </tr>
+              <tr>
+                <td class="name">Waiting time</td>
+                <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:20%;"></span></div><span class="freq-pct">20%</span></div></td>
+                <td><span class="sentiment-badge sent-negative">Negative</span></td>
+              </tr>
+              <tr>
+                <td class="name">Price</td>
+                <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:15%;"></span></div><span class="freq-pct">15%</span></div></td>
+                <td><span class="sentiment-badge sent-mixed">Mixed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Example results -->
+    <div class="section" style="border-bottom:none;">
+      <div class="section-head"><h2>ตัวอย่างผลลัพธ์ · Example results</h2><span class="hint">Insight → suggested action</span></div>
+      <p class="section-intro">NLP สามารถใช้จัดกลุ่มหัวข้อ วิเคราะห์ sentiment และเปลี่ยนข้อความรีวิวให้เป็น business insight ได้ — here's what that looks like for this zone.</p>
+
+      <div class="insight-grid">
+
+        <div class="insight-card ic-negative">
+          <div class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="9" width="18" height="10" rx="2" stroke="var(--coral)" stroke-width="1.8"/><path d="M6 9V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2" stroke="var(--coral)" stroke-width="1.8"/><path d="M8 14h.01M16 14h.01" stroke="var(--coral)" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="quote">ลูกค้าบ่นเรื่องที่จอดรถมากที่สุด</div>
+          <div class="gloss">Parking is the #1 recurring complaint</div>
+          <div class="action-label">Business action</div>
+          <div class="action">Arrange overflow parking with a neighboring lot, or offer valet during peak hours.</div>
+        </div>
+
+        <div class="insight-card ic-positive">
+          <div class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="var(--green)" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="quote">ลูกค้าชอบรสชาติน้ำซุป</div>
+          <div class="gloss">The soup broth is the most-praised item</div>
+          <div class="action-label">Business action</div>
+          <div class="action">Make the broth the hero of your menu and marketing — it's already winning.</div>
+        </div>
+
+        <div class="insight-card ic-negative">
+          <div class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--coral)" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="var(--coral)" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="quote">ลูกค้ารู้สึกว่ารอนาน</div>
+          <div class="gloss">Wait time feels too long, especially at peak</div>
+          <div class="action-label">Business action</div>
+          <div class="action">Add a second cashier or order kiosk during lunch rush to cut queue time.</div>
+        </div>
+
+        <div class="insight-card ic-mixed">
+          <div class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#a56a0a" stroke-width="1.8"/><path d="M9 12h6M12 9v6" stroke="#a56a0a" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="quote">ลูกค้าให้ความสำคัญกับความคุ้มค่า</div>
+          <div class="gloss">Value-for-money matters more than low price alone</div>
+          <div class="action-label">Business action</div>
+          <div class="action">Keep portions generous and visible — lead with value in menu design, not discounts.</div>
+        </div>
+
+      </div>
+
+      <div class="closing-banner">
+        NLP สามารถใช้จัดกลุ่มหัวข้อ วิเคราะห์ sentiment และเปลี่ยนข้อความรีวิวให้เป็น business insight ได้ — turning thousands of scattered review sentences into four clear, actionable priorities for this location.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+</section>
+
+<section id="page-predictive-analytics" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>Layer 04 · Predictive Analytics</div>
+      <h1>Predictive Analytics</h1>
+      <div class="th-line">Regression จากหลายปัจจัย → Predicted Sales</div>
+      <p class="sub">Every layer so far feeds into one number: how much this shop could realistically sell per week. Move the factors below and watch the forecast respond.</p>
+      <div class="verdict"><span class="dot"></span>ยอดขายคาดการณ์สูงสุด: สยาม–ราชเทวี ~<span id="verdictVal">฿33,790</span>/<span id="verdictUnit">สัปดาห์</span></div>
+
+      <div class="period-toggle" id="periodToggle">
+        <button class="period-btn is-active" data-period="week">Week</button>
+        <button class="period-btn" data-period="month">Month</button>
+        <button class="period-btn" data-period="year">Year</button>
+      </div>
+    </div>
+
+    <!-- Regression calculator -->
+    <div class="section">
+      <div class="section-head"><h2>Predicted Sales calculator</h2><span class="hint" id="calcHint">Live regression estimate — weekly</span></div>
+      <p class="section-intro">A simple weighted regression pulling from the layers you've already seen — area demand, income, competitor strength, and review sentiment — combined into one sales forecast.</p>
+
+      <div class="formula-strip">
+        <div class="fchip">Population density</div><span class="fop">+</span>
+        <div class="fchip">Income</div><span class="fop">+</span>
+        <div class="fchip">Competitor Strength⁻</div><span class="fop">+</span>
+        <div class="fchip">Positive Sentiment</div>
+        <span class="farrow">→</span>
+        <div class="fresult"><span class="flabel" id="fresultLabel">Predicted Sales / week</span><div class="fterm" id="salesResult">฿33,790</div></div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="calc-card">
+          <div class="row-top"><h4>Population density</h4><span class="live-val" id="popDensVal">82</span></div>
+          <input type="range" id="popDensSlider" min="0" max="100" step="1" value="82">
+          <div class="range-labels"><span>0</span><span>100</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Income</h4><span class="live-val" id="incomeVal">65</span></div>
+          <input type="range" id="incomeSlider" min="0" max="100" step="1" value="65">
+          <div class="range-labels"><span>0</span><span>100</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Competitor Strength</h4><span class="live-val" id="compStrVal">60</span></div>
+          <input type="range" id="compStrSlider" min="0" max="100" step="1" value="60">
+          <div class="range-labels"><span>0</span><span>100</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Positive Sentiment %</h4><span class="live-val" id="sentVal">40</span></div>
+          <input type="range" id="sentSlider" min="0" max="100" step="1" value="40">
+          <div class="range-labels"><span>0</span><span>100</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section" style="border-bottom:none;">
+      <div class="section-head"><h2>Forecast, three ways</h2><span class="hint">Hover any shape for detail</span></div>
+      <p class="section-intro">The same forecast, viewed three ways: compared across candidate zones, correlated against competition, and spread across the map as a heat surface.</p>
+
+      <div class="chart-card">
+        <div class="chart-title">Bar — Predicted sales by zone <span class="unit-tag" id="barUnitTag">(weekly)</span></div>
+        <div class="chart-sub">Which candidate location comes out ahead</div>
+        <svg class="chart" id="barChart" viewBox="0 0 700 260"></svg>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">4×4 Matrix — Competitor Strength vs Predicted Sales <span class="unit-tag" id="matrixUnitTag">(weekly)</span></div>
+        <div class="chart-sub">Each zone plotted by how strong the competition is and how much it's forecast to sell</div>
+
+        <div class="matrix-wrap">
+          <div class="matrix-ylabel">Predicted Sales →</div>
+          <div class="matrix-rows">
+            <div class="matrix-row-label">Very High</div>
+            <div class="matrix-row-label">High</div>
+            <div class="matrix-row-label">Medium</div>
+            <div class="matrix-row-label">Low</div>
+          </div>
+          <div class="matrix-grid" id="opportunityMatrix"></div>
+        </div>
+        <div class="matrix-xlabels">
+          <span>Low</span><span>Medium</span><span>High</span><span>Very High</span>
+        </div>
+        <div class="matrix-xlabel-title">Competitor Strength →</div>
+
+        <div class="matrix-legend">
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--green);"></span>Best opportunity</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--gold);"></span>Worth a look</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--coral);"></span>Avoid</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+  <div class="chart-tooltip" id="tooltip"></div>
+</div>
+
+
+
+
+</section>
+
+<section id="page-feasibility" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>Layer 05 · Feasibility</div>
+      <h1>Feasibility</h1>
+      <div class="th-line">Revenue → Cost → Profit → ROI → Payback → Sensitivity</div>
+      <p class="sub">ประเมิน Expected revenue, Cost, Profit, Break-even point, Payback period และ ROI — the numbers that decide whether this location is worth the lease.</p>
+      <div class="verdict" id="verdictBadge"><span class="dot"></span>คุ้มค่าการลงทุน — Profitable from month one</div>
+    </div>
+
+    <!-- Calculator -->
+    <div class="section">
+      <div class="section-head"><h2>Feasibility calculator</h2><span class="hint">Live — adjust any input</span></div>
+      <p class="section-intro">Start from the sales forecast, then layer in real costs. Every number below updates instantly as you move a slider.</p>
+
+      <div class="kpi-strip">
+        <div class="kpi-card" id="profitCard">
+          <div class="klabel">Monthly Profit</div>
+          <div class="kval" id="profitVal">฿47,741</div>
+          <div class="ksub" id="marginVal">32.5% margin</div>
+        </div>
+        <div class="kpi-card" id="roiCard">
+          <div class="klabel">Annual ROI</div>
+          <div class="kval" id="roiVal">163.7%</div>
+          <div class="ksub">On initial investment</div>
+        </div>
+        <div class="kpi-card" id="paybackCard">
+          <div class="klabel">Payback Period</div>
+          <div class="kval" id="paybackVal">7.3 months</div>
+          <div class="ksub">Until investment is recovered</div>
+        </div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="calc-card">
+          <div class="row-top"><h4>Expected Revenue / month</h4><span class="live-val" id="revenueVal">฿146,832</span></div>
+          <input type="range" id="revenueSlider" min="50000" max="300000" step="1000" value="146832">
+          <div class="range-labels"><span>฿50k</span><span>฿300k</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Fixed Cost / month</h4><span class="live-val" id="fixedVal">฿45,000</span></div>
+          <input type="range" id="fixedSlider" min="10000" max="150000" step="1000" value="45000">
+          <div class="range-labels"><span>฿10k</span><span>฿150k</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Variable Cost (COGS)</h4><span class="live-val" id="varVal">35%</span></div>
+          <input type="range" id="varSlider" min="10" max="70" step="1" value="35">
+          <div class="range-labels"><span>10%</span><span>70%</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Initial Investment</h4><span class="live-val" id="investVal">฿350,000</span></div>
+          <input type="range" id="investSlider" min="100000" max="1500000" step="10000" value="350000">
+          <div class="range-labels"><span>฿100k</span><span>฿1.5M</span></div>
+        </div>
+        <div class="calc-card">
+          <div class="row-top"><h4>Avg. price / bowl</h4><span class="live-val" id="priceVal">฿60</span></div>
+          <input type="range" id="priceSlider" min="30" max="150" step="5" value="60">
+          <div class="range-labels"><span>฿30</span><span>฿150</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline -->
+    <div class="section" style="border-bottom:none;">
+      <div class="section-head"><h2>From revenue to a go/no-go</h2><span class="hint">Click a stage to inspect it</span></div>
+      <p class="section-intro">Six steps, each one gating the next. Click through to see exactly how the final call gets made.</p>
+
+      <div class="pipeline" id="pipeline2">
+        <div class="pipe-step is-active" data-stage="1"><span class="idx">1</span>Revenue</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="2"><span class="idx">2</span>Cost</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="3"><span class="idx">3</span>Profit</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="4"><span class="idx">4</span>ROI</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="5"><span class="idx">5</span>Payback</div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step" data-stage="6"><span class="idx">6</span>Sensitivity</div>
+      </div>
+
+      <div class="demo-panel">
+
+        <div class="demo-stage" data-panel="1">
+          <div class="demo-label">Stage 1 · Expected Revenue</div>
+          <div class="big-metric" id="p1Revenue">฿146,832 / month</div>
+          <div class="big-metric-sub">Pulled from the Predictive Analytics forecast for this zone, scaled to a month.</div>
+          <div class="scale-bar"><span id="p1Bar" style="width:49%;"></span></div>
+        </div>
+
+        <div class="demo-stage" data-panel="2" style="display:none;">
+          <div class="demo-label">Stage 2 · Cost breakdown</div>
+          <div class="stack-bar" id="p2Bar"></div>
+          <div class="cost-legend">
+            <span class="li"><span class="sw" style="background:var(--gold);"></span>Fixed cost — <span id="p2Fixed">฿45,000</span></span>
+            <span class="li"><span class="sw" style="background:var(--coral);"></span>Variable cost (COGS) — <span id="p2Var">฿51,391</span></span>
+            <span class="li"><span class="sw" style="background:var(--muted);"></span>Total — <span id="p2Total">฿96,391</span></span>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="3" style="display:none;">
+          <div class="demo-label">Stage 3 · Revenue − Cost = Profit</div>
+          <div class="bridge-row">
+            <div class="bridge-col">
+              <div class="b-val" id="p3RevVal">฿146,832</div>
+              <div class="bar" style="background:var(--green); height:100%;"></div>
+              <div class="b-lbl">Revenue</div>
+            </div>
+            <div class="bridge-col">
+              <div class="b-val" id="p3CostVal">฿96,391</div>
+              <div class="bar" id="p3CostBar" style="background:var(--coral);"></div>
+              <div class="b-lbl">Cost</div>
+            </div>
+            <div class="bridge-col">
+              <div class="b-val" id="p3ProfitVal">฿47,741</div>
+              <div class="bar" id="p3ProfitBar" style="background:var(--green-dark);"></div>
+              <div class="b-lbl">Profit</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="4" style="display:none;">
+          <div class="demo-label">Stage 4 · Return on Investment (annual)</div>
+          <div class="roi-wrap">
+            <div class="roi-ring">
+              <svg width="170" height="170" viewBox="0 0 170 170">
+                <circle cx="85" cy="85" r="72" fill="none" stroke="var(--line)" stroke-width="14"/>
+                <circle id="roiRingFill" cx="85" cy="85" r="72" fill="none" stroke="var(--green)" stroke-width="14"
+                        stroke-dasharray="452.4" stroke-dashoffset="150" stroke-linecap="round"/>
+              </svg>
+              <div class="roi-center"><div class="num" id="p4RoiNum">164%</div><div class="lbl">Annual ROI</div></div>
+            </div>
+            <div>
+              <div class="roi-rating" id="p4Rating">Strong ROI</div>
+              <div class="roi-desc" id="p4Desc">Annual profit comfortably clears the initial investment more than once — a low-risk bet for this zone.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-stage" data-panel="5" style="display:none;">
+          <div class="demo-label">Stage 5 · Time to recover the investment</div>
+          <div class="timeline-track">
+            <div class="timeline-fill" id="p5Fill" style="width:20%;"></div>
+            <div class="timeline-marker" id="p5Marker" style="left:20%;">7.3 mo<div class="flag"></div></div>
+          </div>
+          <div class="timeline-scale"><span>0</span><span>9</span><span>18</span><span>27</span><span>36 months</span></div>
+        </div>
+
+        <div class="demo-stage" data-panel="6" style="display:none;">
+          <div class="demo-label">Stage 6 · Sensitivity — if revenue swings ±10–20%</div>
+          <div class="tornado" id="tornadoChart"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+</section>
+
+<section id="page-decision-support" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <!-- Thesis -->
+    <div class="thesis">
+      <div class="eyebrow"><span class="swatch"></span>Layer 06 · Decision Support</div>
+      <h1>ไม่ใช่ <s>"เปิดที่ไหน"</s> แต่เป็น <span class="emph">"เปิดแบบไหน"</span></h1>
+      <div class="sub">Recommendation ไม่ใช่ Dashboard — one clear call, built from all five layers above.</div>
+    </div>
+
+    <!-- Hero recommendation: the "one picture" -->
+    <div class="hero">
+      <div class="stamp">
+        <div class="s-top">RECOMMENDED</div>
+        <div class="s-num">87/100</div>
+        <div class="s-bottom">Confidence</div>
+      </div>
+
+      <div class="h-label">Final Recommendation</div>
+      <h2>Counter Take-Away เปิดที่ สยาม–ราชเทวี</h2>
+      <div class="h-sub">Small footprint. Delivery-forward. Mobile pre-order to keep the line moving. Built to dodge this zone's two biggest complaints — parking and wait time — while still catching its highest foot traffic.</div>
+
+      <div class="hero-stats">
+        <div class="hstat"><div class="hs-label">Predicted Sales</div><div class="hs-val">฿146,832/mo</div></div>
+        <div class="hstat"><div class="hs-label">Annual ROI</div><div class="hs-val">164%</div></div>
+        <div class="hstat"><div class="hs-label">Payback</div><div class="hs-val">7.3 months</div></div>
+      </div>
+    </div>
+
+    <!-- 6-layer synthesis -->
+    <div class="synth">
+      <div class="s-title">Built from all six layers — click any to revisit it</div>
+      <div class="synth-grid">
+        <a href="#area-analysis" class="synth-chip" style="background:#E8ECFF;">
+          <div class="sc-num" style="color:var(--blue);">01</div>
+          <div class="sc-title">Area Analysis</div>
+          <div class="sc-note">Dense, high foot traffic</div>
+        </a>
+        <a href="#competitor-intelligence" class="synth-chip" style="background:#FFE8E2;">
+          <div class="sc-num" style="color:var(--coral);">02</div>
+          <div class="sc-title">Competitor Intel</div>
+          <div class="sc-note">Moderate, no dominant player</div>
+        </a>
+        <a href="#review-analytics" class="synth-chip" style="background:#ECECF5;">
+          <div class="sc-num" style="color:var(--navy);">03</div>
+          <div class="sc-title">Review Analytics</div>
+          <div class="sc-note">Parking &amp; wait time hurt most</div>
+        </a>
+        <a href="#predictive-analytics" class="synth-chip" style="background:#ECE9FC;">
+          <div class="sc-num" style="color:var(--purple);">04</div>
+          <div class="sc-title">Predictive</div>
+          <div class="sc-note">Top forecast in this zone</div>
+        </a>
+        <a href="#feasibility" class="synth-chip" style="background:#E1F5EC;">
+          <div class="sc-num" style="color:var(--green-dark);">05</div>
+          <div class="sc-title">Feasibility</div>
+          <div class="sc-note">Strong ROI, fast payback</div>
+        </a>
+        <div class="synth-chip current" style="background:var(--gold-tint);">
+          <div class="sc-num" style="color:var(--gold-dark);">06</div>
+          <div class="sc-title">Decision Support</div>
+          <div class="sc-note">→ Counter Take-Away</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Format decision matrix -->
+    <div class="format-section">
+      <h3>เปิดแบบไหน — the format decision</h3>
+      <p class="f-sub">Same location, four possible formats. Only one avoids both of this zone's known complaints while keeping fixed cost low.</p>
+
+      <div class="format-grid">
+        <div class="format-card">
+          <h4>Dine-in Full Service</h4>
+          <ul>
+            <li class="good"><span class="mark">✓</span>Best for large groups</li>
+            <li class="bad"><span class="mark">✗</span>High fixed cost, 30+ seats</li>
+            <li class="bad"><span class="mark">✗</span>Needs the parking this zone lacks</li>
+          </ul>
+        </div>
+        <div class="format-card chosen">
+          <h4>Counter Take-Away</h4>
+          <ul>
+            <li class="good"><span class="mark">✓</span>15–20 sqm, low fixed cost</li>
+            <li class="good"><span class="mark">✓</span>No parking dependency</li>
+            <li class="good"><span class="mark">✓</span>Mobile pre-order cuts the queue</li>
+            <li class="good"><span class="mark">✓</span>Captures the walk-in traffic</li>
+          </ul>
+        </div>
+        <div class="format-card">
+          <h4>Delivery-Only Kitchen</h4>
+          <ul>
+            <li class="good"><span class="mark">✓</span>Lowest possible cost</li>
+            <li class="bad"><span class="mark">✗</span>Wastes this zone's foot traffic</li>
+            <li class="bad"><span class="mark">✗</span>Zero street-level visibility</li>
+          </ul>
+        </div>
+        <div class="format-card">
+          <h4>Food Truck</h4>
+          <ul>
+            <li class="good"><span class="mark">✓</span>Mobile, low upfront cost</li>
+            <li class="bad"><span class="mark">✗</span>Parking &amp; permit friction</li>
+            <li class="bad"><span class="mark">✗</span>Inconsistent daily revenue</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Why this format -->
+    <div class="why-section">
+      <h3>Why this, specifically</h3>
+      <div class="why-list">
+        <div class="why-item">
+          <div class="wi-icon">1</div>
+          <p><b>Review Analytics</b> flagged parking as the #1 complaint in this zone — a small counter format with delivery removes that dependency entirely instead of trying to fix it.</p>
+        </div>
+        <div class="why-item">
+          <div class="wi-icon">2</div>
+          <p><b>Wait time</b> was the second biggest complaint — mobile pre-ordering lets customers skip the line that hurts dine-in competitors.</p>
+        </div>
+        <div class="why-item">
+          <div class="wi-icon">3</div>
+          <p><b>Area Analysis</b> shows this is a dense, high-foot-traffic zone — a street-facing counter still catches that walk-in demand, which a delivery-only kitchen would miss entirely.</p>
+        </div>
+        <div class="why-item">
+          <div class="wi-icon">4</div>
+          <p><b>Feasibility</b> shows a small footprint keeps fixed cost low enough to hit a 7.3-month payback — a full dine-in build-out would push that past a year.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Business actions -->
+    <div class="actions-section">
+      <h3>Business actions — what to do next</h3>
+      <div class="action-list">
+        <div class="action-item">
+          <div class="a-num">01</div>
+          <div><div class="a-th">เช่าพื้นที่ไม่เกิน 20 ตร.ม. ย่านสยาม–ราชเทวี</div><div class="a-en">Lease 15–20 sqm max to keep fixed cost near the ฿45,000/month target.</div></div>
+        </div>
+        <div class="action-item">
+          <div class="a-num">02</div>
+          <div><div class="a-th">เปิดระบบสั่งล่วงหน้าผ่านมือถือตั้งแต่วันแรก</div><div class="a-en">Launch mobile pre-order on day one — this is what neutralizes the wait-time complaint.</div></div>
+        </div>
+        <div class="action-item">
+          <div class="a-num">03</div>
+          <div><div class="a-th">เชื่อมต่อ Grab / LINE MAN ตั้งแต่เปิดร้าน</div><div class="a-en">Go live on delivery platforms immediately to offset the zone's parking constraint.</div></div>
+        </div>
+        <div class="action-item">
+          <div class="a-num">04</div>
+          <div><div class="a-th">ตั้งราคาเฉลี่ย ฿65–70 ต่อชาม</div><div class="a-en">Price in this range to protect margin against the 35% COGS assumption.</div></div>
+        </div>
+        <div class="action-item" style="border-bottom:none;">
+          <div class="a-num">05</div>
+          <div><div class="a-th">ติดตามยอดขายเทียบจุดคุ้มทุนทุกสัปดาห์ใน 3 เดือนแรก</div><div class="a-en">Track weekly sales against break-even for the first 3 months — if it's off track, this is the earliest signal.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="closing">
+      Six layers, one call: <b>open small, skip the parking problem, sell through the queue instead of into it.</b>
+    </div>
+
+  </div>
+</div>
+
+
+</section>
+
+<section id="page-onepage-result" class="app-page" style="display:none;">
+
+
+<div class="page">
+  <div class="card">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+      </div>
+      <a href="#index" class="back-link">← Back to layers</a>
+    </div>
+
+    <div class="header-block">
+      <div class="eyebrow"><span class="swatch"></span>OnePage Result</div>
+      <h1>Everything you need, on one page</h1>
+      <p class="sub">All six layers of analysis, boiled down into four outputs: where to rank each area, where the customers and gaps actually sit, what reviews say, and what it costs to open.</p>
+
+      <div class="quicknav" id="quicknav">
+        <a href="#out1" class="qn-btn" data-target="out1"><span class="qn-dot" style="background:var(--blue);"></span>Location Ranking</a>
+        <a href="#out2" class="qn-btn" data-target="out2"><span class="qn-dot" style="background:var(--green);"></span>Map</a>
+        <a href="#out3" class="qn-btn" data-target="out3"><span class="qn-dot" style="background:var(--navy);"></span>Review Insight</a>
+        <a href="#out4" class="qn-btn" data-target="out4"><span class="qn-dot" style="background:var(--gold);"></span>Financial Result</a>
+      </div>
+    </div>
+
+    <!-- Output 1: Location Ranking -->
+    <div class="section" id="out1">
+      <div class="section-head">
+        <span class="s-num" style="background:var(--blue);">1</span>
+        <h2>Location Ranking</h2>
+      </div>
+      <p class="section-intro">Every candidate area, ranked by potential. Click a column to re-sort.</p>
+
+      <table class="rank-table" id="rankTable">
+        <thead>
+          <tr>
+            <th data-key="rank" class="sorted">Rank <span class="arrow">↓</span></th>
+            <th data-key="area">Area</th>
+            <th data-key="score">Potential Score <span class="arrow">↕</span></th>
+            <th data-key="competitor">Competitor Level</th>
+            <th data-key="sales">Expected Sales</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Output 2: Map -->
+    <div class="section" id="out2">
+      <div class="section-head">
+        <span class="s-num" style="background:var(--green);">2</span>
+        <h2>Map</h2>
+      </div>
+      <p class="section-intro">Where the customers, competitors, and the open opportunity actually sit — click a legend chip to filter, click a pin for details.</p>
+
+      <div class="map-legend" id="legend2">
+        <div class="legend-chip" data-group="high"><span class="dot" style="background:var(--green)"></span>พื้นที่ลูกค้าสูง</div>
+        <div class="legend-chip" data-group="competitor"><span class="dot" style="background:var(--coral)"></span>จุดคู่แข่ง</div>
+        <div class="legend-chip" data-group="gap"><span class="dot" style="background:var(--purple)"></span>พื้นที่ว่างทางการตลาด</div>
+        <div class="legend-chip" data-group="recommend"><span class="dot" style="background:var(--blue)"></span>จุดแนะนำสำหรับเปิดร้าน</div>
+      </div>
+
+      <div id="resultMap"></div>
+    </div>
+
+    <!-- Output 3: Review Insight -->
+    <div class="section" id="out3">
+      <div class="section-head">
+        <span class="s-num" style="background:var(--navy);">3</span>
+        <h2>Review Insight</h2>
+      </div>
+      <p class="section-intro">What customers keep saying, mined from nearby reviews.</p>
+
+      <table class="topic-table">
+        <thead><tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="name">Taste</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:40%;"></span></div><span class="freq-pct">40%</span></div></td>
+            <td><span class="sentiment-badge sent-positive">Positive</span></td>
+          </tr>
+          <tr>
+            <td class="name">Parking</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:25%;"></span></div><span class="freq-pct">25%</span></div></td>
+            <td><span class="sentiment-badge sent-negative">Negative</span></td>
+          </tr>
+          <tr>
+            <td class="name">Waiting time</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:20%;"></span></div><span class="freq-pct">20%</span></div></td>
+            <td><span class="sentiment-badge sent-negative">Negative</span></td>
+          </tr>
+          <tr>
+            <td class="name">Price</td>
+            <td><div class="freq-bar-wrap"><div class="freq-bar"><span style="width:15%;"></span></div><span class="freq-pct">15%</span></div></td>
+            <td><span class="sentiment-badge sent-mixed">Mixed</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Output 4: Financial Result -->
+    <div class="section" id="out4" style="border-bottom:none;">
+      <div class="section-head">
+        <span class="s-num" style="background:var(--gold);">4</span>
+        <h2>Financial Result</h2>
+      </div>
+      <p class="section-intro">The numbers behind the top-ranked location, at a glance.</p>
+
+      <div class="fin-grid">
+        <div class="fin-card">
+          <div class="fc-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="fc-label">Expected monthly sales</div>
+          <div class="fc-val">฿146,832</div>
+        </div>
+        <div class="fin-card">
+          <div class="fc-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5S7 5.6 7 7.5 9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="fc-label">Expected monthly profit</div>
+          <div class="fc-val">฿47,741</div>
+        </div>
+        <div class="fin-card">
+          <div class="fc-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--green-dark)" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="fc-label">Break-even period</div>
+          <div class="fc-val">7.3 months</div>
+        </div>
+        <div class="fin-card">
+          <div class="fc-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 17l5-5 4 4 7-8" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 8h5v5" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="fc-label">ROI (annual)</div>
+          <div class="fc-val">164%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-cta">
+      <p>Want the single recommendation behind these four outputs — not just the numbers?</p>
+      <a href="#decision-support" class="btn-dark">See the Recommendation →</a>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+function __init_index() {
+
+  const tiles = document.querySelectorAll('.tile');
+  const bowlRows = document.querySelectorAll('.bowl-row');
+  let selectedLayer = null;
+
+  const layerPages = {
+    '1': 'area-analysis',
+    '2': 'competitor-intelligence',
+    '3': 'review-analytics',
+    '4': 'predictive-analytics',
+    '5': 'feasibility',
+    '6': 'decision-support'
+  };
+
+  function selectLayer(layerId, layerName){
+    selectedLayer = { id: layerId, name: layerName };
+
+    tiles.forEach(t => t.classList.toggle('is-selected', t.dataset.layer === layerId));
+    bowlRows.forEach(r => r.classList.toggle('is-active', r.dataset.layer === layerId));
+
+    try {
+      localStorage.setItem('selectedLayer', JSON.stringify(selectedLayer));
+    } catch(e) { /* localStorage unavailable, continue silently */ }
+  }
+
+  function openLayer(layerId, layerName){
+    selectLayer(layerId, layerName);
+    const dest = layerPages[layerId] || 'onepage-result';
+    // brief highlight before the page-open transition takes over
+    setTimeout(() => { location.hash = dest; }, 160);
+  }
+
+  tiles.forEach(tile => {
+    tile.addEventListener('click', () => {
+      openLayer(tile.dataset.layer, tile.dataset.name);
+    });
+  });
+
+  bowlRows.forEach(row => {
+    row.addEventListener('click', () => {
+      const tile = document.querySelector(`.tile[data-layer="${row.dataset.layer}"]`);
+      if (tile) openLayer(tile.dataset.layer, tile.dataset.name);
+    });
+  });
+
+  document.getElementById('startAnalysisBtn').addEventListener('click', () => {
+    location.hash = 'onepage-result';
+  });
+
+}
+
+function __init_area_analysis() {
+
+  // ---- Map setup ----
+  const map = L.map('map', { scrollWheelZoom: false }).setView([13.7440, 100.5390], 14);
+  window.__areaMap = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const colors = { high: '#2FA97E', competitor: '#FF6B4A', gap: '#7C6FE0', recommend: '#3E63FF' };
+  const labels = {
+    high: 'พื้นที่ลูกค้าสูง',
+    competitor: 'จุดคู่แข่ง',
+    gap: 'พื้นที่ว่างทางการตลาด',
+    recommend: 'จุดแนะนำสำหรับเปิดร้าน'
+  };
+
+  function pinIcon(color){
+    return L.divIcon({
+      className: '',
+      html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 3px 8px rgba(20,22,43,0.3);"></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 22],
+      popupAnchor: [0, -20]
+    });
+  }
+
+  const points = [
+    { group:'recommend', name:'สยาม–ราชเทวี', lat:13.7466, lng:100.5330, info:'คะแนนรวมสูงสุดในโซน — เดินเท้าหนาแน่น ใกล้ออฟฟิศและ BTS' },
+    { group:'high', name:'อโศก', lat:13.7368, lng:100.5602, info:'พนักงานออฟฟิศหนาแน่นช่วงเที่ยง กำลังซื้อสูง' },
+    { group:'high', name:'ประตูน้ำ', lat:13.7524, lng:100.5406, info:'ผู้คนพลุกพล่านตลอดวัน ใกล้แหล่งช้อปปิ้ง' },
+    { group:'competitor', name:'ทองหล่อ ซ.10', lat:13.7305, lng:100.5813, info:'ร้านก๋วยเตี๋ยวเนื้อ 3 ร้านในระยะ 300 ม. คะแนนเฉลี่ย 4.2' },
+    { group:'competitor', name:'สีลม ซ.4', lat:13.7256, lng:100.5300, info:'คู่แข่งรายใหญ่ 1 ราย เปิดมากว่า 10 ปี' },
+    { group:'gap', name:'อารีย์เหนือ', lat:13.7793, lng:100.5448, info:'ความหนาแน่นสูงแต่ยังไม่มีร้านก๋วยเตี๋ยวเนื้อในระยะ 500 ม.' },
+    { group:'gap', name:'สาทรใต้', lat:13.7145, lng:100.5296, info:'คอนโดใหม่จำนวนมาก ยังไม่มีร้านอาหารเช้า-เที่ยงรองรับ' }
+  ];
+
+  const layerGroups = { high: L.layerGroup(), competitor: L.layerGroup(), gap: L.layerGroup(), recommend: L.layerGroup() };
+
+  points.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: pinIcon(colors[p.group]) });
+    marker.bindPopup(
+      `<div class="popup-title">${p.name}</div>` +
+      `<span class="popup-tag" style="background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>` +
+      `<div class="popup-desc">${p.info}</div>`
+    );
+    marker.addTo(layerGroups[p.group]);
+  });
+
+  Object.values(layerGroups).forEach(g => g.addTo(map));
+
+  // ---- Legend filter interaction ----
+  document.querySelectorAll('.legend-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const group = chip.dataset.group;
+      const isOff = chip.classList.toggle('is-off');
+      if (isOff) {
+        map.removeLayer(layerGroups[group]);
+      } else {
+        map.addLayer(layerGroups[group]);
+      }
+    });
+  });
+
+}
+
+function __init_competitor_intelligence() {
+
+  // ---- Live Competition Score calculator ----
+  const ratingSlider = document.getElementById('ratingSlider');
+  const reviewSlider = document.getElementById('reviewSlider');
+  const popSlider = document.getElementById('popSlider');
+  const ratingVal = document.getElementById('ratingVal');
+  const reviewVal = document.getElementById('reviewVal');
+  const popVal = document.getElementById('popVal');
+  const calcResult = document.getElementById('calcResult');
+
+  function competitionScore(rating, reviews, popularity){
+    // Normalized multiplicative score, 0–100
+    const r = rating / 5;
+    const rv = Math.min(reviews, 2000) / 2000;
+    const p = popularity / 100;
+    return r * rv * p * 100;
+  }
+
+  function updateCalc(){
+    const rating = parseFloat(ratingSlider.value);
+    const reviews = parseInt(reviewSlider.value, 10);
+    const pop = parseInt(popSlider.value, 10);
+
+    ratingVal.textContent = rating.toFixed(1);
+    reviewVal.textContent = reviews.toLocaleString();
+    popVal.textContent = pop;
+    calcResult.textContent = competitionScore(rating, reviews, pop).toFixed(1);
+  }
+  [ratingSlider, reviewSlider, popSlider].forEach(s => s.addEventListener('input', updateCalc));
+  updateCalc();
+
+  // ---- Competitor table ----
+  const competitors = [
+    { name:'เจ๊หมวยเนื้อตุ๋น', rating:4.6, reviews:1200, popularity:92, distance:180 },
+    { name:'ป้าแดงก๋วยเตี๋ยวเนื้อ', rating:4.3, reviews:850, popularity:78, distance:320 },
+    { name:'บ้านเนื้อสด', rating:4.0, reviews:210, popularity:55, distance:410 },
+    { name:'ก๋วยเตี๋ยวเนื้อลุงสมชาย', rating:3.8, reviews:95, popularity:40, distance:560 },
+    { name:'เนื้อตุ๋นยกน้ำ (ร้านใหม่)', rating:4.4, reviews:60, popularity:35, distance:240 },
+    { name:'เนื้อนุ่มริมทาง', rating:4.1, reviews:430, popularity:60, distance:490 }
+  ];
+  competitors.forEach(c => c.score = competitionScore(c.rating, c.reviews, c.popularity));
+
+  const compBody = document.getElementById('compBody');
+  let sortKey = 'score';
+  let sortDir = -1; // -1 desc, 1 asc
+
+  function renderTable(){
+    const sorted = [...competitors].sort((a, b) => (a[sortKey] - b[sortKey]) * sortDir);
+    const maxScore = Math.max(...competitors.map(c => c.score));
+
+    compBody.innerHTML = sorted.map((c, i) => `
+      <tr class="${i === 0 && sortKey === 'score' && sortDir === -1 ? 'top-row' : ''}">
+        <td class="name">${i === 0 && sortKey === 'score' && sortDir === -1 ? '<span class="rank">1</span>' : ''}${c.name}</td>
+        <td>${c.rating.toFixed(1)} ★</td>
+        <td>${c.reviews.toLocaleString()}</td>
+        <td>${c.popularity}</td>
+        <td>${c.distance} m</td>
+        <td>
+          <div class="score-bar-wrap">
+            <div class="score-bar"><span style="width:${(c.score / maxScore * 100).toFixed(0)}%;"></span></div>
+            <span class="score-val">${c.score.toFixed(1)}</span>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  document.querySelectorAll('#compTable th').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.key;
+      if (sortKey === key) {
+        sortDir *= -1;
+      } else {
+        sortKey = key;
+        sortDir = -1;
+      }
+      document.querySelectorAll('#compTable th').forEach(h => {
+        h.classList.toggle('sorted', h.dataset.key === sortKey);
+        const arrow = h.querySelector('.arrow');
+        if (arrow) arrow.textContent = h.dataset.key === sortKey ? (sortDir === -1 ? '↓' : '↑') : '↕';
+      });
+      renderTable();
+    });
+  });
+
+  renderTable();
+
+}
+
+function __init_review_analytics() {
+
+  const steps = document.querySelectorAll('.pipe-step');
+  const panels = document.querySelectorAll('.demo-stage');
+
+  steps.forEach(step => {
+    step.addEventListener('click', () => {
+      const stage = step.dataset.stage;
+      steps.forEach(s => s.classList.toggle('is-active', s.dataset.stage === stage));
+      panels.forEach(p => p.style.display = p.dataset.panel === stage ? 'block' : 'none');
+    });
+  });
+
+}
+
+function __init_predictive_analytics() {
+
+  // ---------------------------------------------------------
+  // Period toggle (Week / Month / Year)
+  // ---------------------------------------------------------
+  const PERIODS = {
+    week:  { mult: 1,     label: 'week',      labelTh: 'สัปดาห์', hint: 'weekly',  unit: '(weekly)' },
+    month: { mult: 4.345, label: 'month',     labelTh: 'เดือน',   hint: 'monthly', unit: '(monthly)' },
+    year:  { mult: 52,    label: 'year',      labelTh: 'ปี',      hint: 'yearly',  unit: '(yearly)' }
+  };
+  let currentPeriod = 'week';
+
+  function formatCompact(n){
+    if (n >= 1000000) return '฿' + (n/1000000).toFixed(2) + 'M';
+    if (n >= 1000) return '฿' + Math.round(n/1000) + 'k';
+    return '฿' + Math.round(n);
+  }
+
+  document.querySelectorAll('.period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentPeriod = btn.dataset.period;
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      updateCalc();
+      drawBarChart();
+      buildOpportunityMatrix();
+      updatePeriodLabels();
+    });
+  });
+
+  function updatePeriodLabels(){
+    const p = PERIODS[currentPeriod];
+    document.getElementById('fresultLabel').textContent = `Predicted Sales / ${p.label}`;
+    document.getElementById('calcHint').textContent = `Live regression estimate — ${p.hint}`;
+    document.getElementById('barUnitTag').textContent = p.unit;
+    document.getElementById('matrixUnitTag').textContent = p.unit;
+    document.getElementById('verdictUnit').textContent = p.labelTh;
+    document.getElementById('verdictVal').textContent = formatBaht(zones[0].sales * p.mult);
+  }
+
+  // ---------------------------------------------------------
+  // Regression calculator
+  // ---------------------------------------------------------
+  const popDensSlider = document.getElementById('popDensSlider');
+  const incomeSlider = document.getElementById('incomeSlider');
+  const compStrSlider = document.getElementById('compStrSlider');
+  const sentSlider = document.getElementById('sentSlider');
+  const popDensVal = document.getElementById('popDensVal');
+  const incomeVal = document.getElementById('incomeVal');
+  const compStrVal = document.getElementById('compStrVal');
+  const sentVal = document.getElementById('sentVal');
+  const salesResult = document.getElementById('salesResult');
+
+  function predictSalesWeekly(popDensity, income, compStrength, sentiment){
+    const base = 15000;
+    return base + (popDensity * 120) + (income * 150) - (compStrength * 80) + (sentiment * 100);
+  }
+  function formatBaht(n){
+    return '฿' + Math.round(n).toLocaleString();
+  }
+  function updateCalc(){
+    const p = parseInt(popDensSlider.value, 10);
+    const i = parseInt(incomeSlider.value, 10);
+    const c = parseInt(compStrSlider.value, 10);
+    const s = parseInt(sentSlider.value, 10);
+    popDensVal.textContent = p;
+    incomeVal.textContent = i;
+    compStrVal.textContent = c;
+    sentVal.textContent = s;
+    const weekly = predictSalesWeekly(p, i, c, s);
+    salesResult.textContent = formatBaht(weekly * PERIODS[currentPeriod].mult);
+  }
+  [popDensSlider, incomeSlider, compStrSlider, sentSlider].forEach(s => s.addEventListener('input', updateCalc));
+  updateCalc();
+
+  // ---------------------------------------------------------
+  // Shared tooltip
+  // ---------------------------------------------------------
+  const tooltip = document.getElementById('tooltip');
+  const pageEl = document.querySelector('.page');
+  function showTooltip(evt, text){
+    const rect = pageEl.getBoundingClientRect();
+    tooltip.textContent = text;
+    tooltip.style.left = (evt.clientX - rect.left) + 'px';
+    tooltip.style.top = (evt.clientY - rect.top) + 'px';
+    tooltip.classList.add('is-visible');
+  }
+  function hideTooltip(){ tooltip.classList.remove('is-visible'); }
+
+  // ---------------------------------------------------------
+  // Shared zone dataset
+  // ---------------------------------------------------------
+  const zones = [
+    { name:'สยาม–ราชเทวี', sales:33790, compStrength:45 },
+    { name:'อโศก',        sales:29900, compStrength:55 },
+    { name:'ประตูน้ำ',      sales:28400, compStrength:50 },
+    { name:'ทองหล่อ',      sales:19600, compStrength:85 },
+    { name:'อารีย์เหนือ',   sales:26300, compStrength:35 },
+    { name:'สาทรใต้',      sales:22100, compStrength:40 }
+  ];
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    return e;
+  }
+
+  // ---------------------------------------------------------
+  // Bar chart
+  // ---------------------------------------------------------
+  function drawBarChart(){
+    const svg = document.getElementById('barChart');
+    svg.innerHTML = '';
+    const mult = PERIODS[currentPeriod].mult;
+    const scaled = zones.map(z => ({ ...z, val: z.sales * mult }));
+    const W = 700, H = 260, padL = 46, padB = 40, padT = 10, padR = 10;
+    const chartW = W - padL - padR, chartH = H - padT - padB;
+    const maxVal = Math.max(...scaled.map(z => z.val)) * 1.1;
+    const barW = chartW / scaled.length * 0.55;
+    const gap = chartW / scaled.length;
+
+    // axis line
+    svg.appendChild(el('line', { x1:padL, y1:H-padB, x2:W-padR, y2:H-padB, stroke:'var(--line)', 'stroke-width':1 }));
+
+    scaled.forEach((z, i) => {
+      const x = padL + gap * i + (gap - barW) / 2;
+      const barH = (z.val / maxVal) * chartH;
+      const y = H - padB - barH;
+
+      const rect = el('rect', {
+        class:'bar-rect', x, y, width: barW, height: barH, rx: 8,
+        fill: i === 0 ? 'var(--purple-dark)' : 'var(--purple)'
+      });
+      rect.addEventListener('mousemove', e => showTooltip(e, `${z.name}: ${formatBaht(z.val)}/${PERIODS[currentPeriod].label}`));
+      rect.addEventListener('mouseleave', hideTooltip);
+      svg.appendChild(rect);
+
+      const label = el('text', { class:'axis-label', x: x + barW/2, y: H - padB + 18, 'text-anchor':'middle' });
+      label.textContent = z.name;
+      svg.appendChild(label);
+
+      const val = el('text', { class:'axis-label', x: x + barW/2, y: y - 8, 'text-anchor':'middle', fill:'var(--ink)', 'font-weight':'700' });
+      val.textContent = formatCompact(z.val);
+      svg.appendChild(val);
+    });
+  }
+
+  // ---------------------------------------------------------
+  // 4x4 Opportunity Matrix: Competitor Strength (x) vs Predicted Sales (y)
+  // ---------------------------------------------------------
+  function compBand(compStrength){
+    return Math.min(3, Math.floor(compStrength / 25)); // 0=low .. 3=very high
+  }
+  function salesBand(sales, maxSales){
+    const ratio = sales / maxSales;
+    return Math.min(3, Math.floor(ratio / 0.25)); // 0=low .. 3=very high
+  }
+  function desirabilityColor(row, col){
+    // row: 0(low sales, bottom) .. 3(high sales, top) | col: 0(low comp) .. 3(high comp)
+    // desirability = high sales + low competition
+    const score = (row - col + 3) / 6; // normalize -3..3 -> 0..1
+    const stops = [
+      [0.0, [255,107,74]],   // coral (avoid)
+      [0.5, [242,169,59]],   // gold (worth a look)
+      [1.0, [47,169,126]]    // green (best)
+    ];
+    let a = stops[0], b = stops[stops.length-1];
+    for (let i = 0; i < stops.length - 1; i++){
+      if (score >= stops[i][0] && score <= stops[i+1][0]){ a = stops[i]; b = stops[i+1]; break; }
+    }
+    const span = b[0] - a[0] || 1;
+    const lt = (score - a[0]) / span;
+    const rgb = a[1].map((v, idx) => Math.round(v + (b[1][idx] - v) * lt));
+    return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.22)`;
+  }
+
+  function buildOpportunityMatrix(){
+    const grid = document.getElementById('opportunityMatrix');
+    grid.innerHTML = '';
+    const mult = PERIODS[currentPeriod].mult;
+    const maxSales = Math.max(...zones.map(z => z.sales));
+
+    // build 4x4 cells: gridRow 1 = salesBand 3 (top/best) ... gridRow 4 = salesBand 0
+    const cells = {};
+    for (let r = 0; r < 4; r++){
+      for (let c = 0; c < 4; c++){
+        const salesRowBand = 3 - r; // top row = highest band
+        const cell = document.createElement('div');
+        cell.className = 'matrix-cell';
+        cell.style.background = desirabilityColor(salesRowBand, c);
+        cell.style.gridRow = r + 1;
+        cell.style.gridColumn = c + 1;
+        grid.appendChild(cell);
+        cells[`${salesRowBand}-${c}`] = cell;
+      }
+    }
+
+    zones.forEach(z => {
+      const sb = salesBand(z.sales, maxSales);
+      const cb = compBand(z.compStrength);
+      const cell = cells[`${sb}-${cb}`];
+      const chip = document.createElement('div');
+      chip.className = 'zone-chip';
+      chip.innerHTML = `<span class="zc-name">${z.name}</span><span class="zc-val">${formatBaht(z.sales * mult)}/${PERIODS[currentPeriod].label}</span>`;
+      chip.addEventListener('mousemove', e => showTooltip(e, `${z.name}: strength ${z.compStrength}, ${formatBaht(z.sales * mult)}/${PERIODS[currentPeriod].label}`));
+      chip.addEventListener('mouseleave', hideTooltip);
+      cell.appendChild(chip);
+    });
+  }
+
+  drawBarChart();
+  buildOpportunityMatrix();
+  updateCalc();
+  updatePeriodLabels();
+
+  window.addEventListener('resize', () => { /* viewBox scaling handles responsiveness */ });
+
+}
+
+function __init_feasibility() {
+
+  // ---------------------------------------------------------
+  // Elements
+  // ---------------------------------------------------------
+  const revenueSlider = document.getElementById('revenueSlider');
+  const fixedSlider = document.getElementById('fixedSlider');
+  const varSlider = document.getElementById('varSlider');
+  const investSlider = document.getElementById('investSlider');
+  const priceSlider = document.getElementById('priceSlider');
+
+  function formatBaht(n){
+    const rounded = Math.round(n);
+    return (rounded < 0 ? '-฿' : '฿') + Math.abs(rounded).toLocaleString();
+  }
+
+  function compute(){
+    const revenue = parseInt(revenueSlider.value, 10);
+    const fixed = parseInt(fixedSlider.value, 10);
+    const varPct = parseInt(varSlider.value, 10) / 100;
+    const invest = parseInt(investSlider.value, 10);
+    const price = parseInt(priceSlider.value, 10);
+
+    const variableCost = revenue * varPct;
+    const totalCost = fixed + variableCost;
+    const profit = revenue - totalCost;
+    const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+    const breakevenRevenue = fixed / (1 - varPct);
+    const breakevenBowlsMonth = breakevenRevenue / price;
+    const breakevenBowlsDay = breakevenBowlsMonth / 30;
+    const roiAnnual = invest > 0 ? (profit * 12 / invest) * 100 : 0;
+    const paybackMonths = profit > 0 ? invest / profit : Infinity;
+
+    return { revenue, fixed, variableCost, totalCost, profit, margin, breakevenRevenue,
+             breakevenBowlsMonth, breakevenBowlsDay, roiAnnual, paybackMonths, invest, varPct, price };
+  }
+
+  // ---------------------------------------------------------
+  // Render everything
+  // ---------------------------------------------------------
+  function renderAll(){
+    const r = compute();
+
+    // Slider live labels
+    document.getElementById('revenueVal').textContent = formatBaht(r.revenue);
+    document.getElementById('fixedVal').textContent = formatBaht(r.fixed);
+    document.getElementById('varVal').textContent = Math.round(r.varPct*100) + '%';
+    document.getElementById('investVal').textContent = formatBaht(r.invest);
+    document.getElementById('priceVal').textContent = formatBaht(r.price);
+
+    // KPI strip
+    document.getElementById('profitVal').textContent = formatBaht(r.profit);
+    document.getElementById('marginVal').textContent = r.margin.toFixed(1) + '% margin';
+    document.getElementById('profitCard').classList.toggle('is-warn', r.profit < 0);
+
+    document.getElementById('roiVal').textContent = r.roiAnnual.toFixed(1) + '%';
+    document.getElementById('roiCard').classList.toggle('is-warn', r.roiAnnual < 0);
+
+    document.getElementById('paybackVal').textContent = isFinite(r.paybackMonths) ? r.paybackMonths.toFixed(1) + ' months' : 'Never';
+    document.getElementById('paybackCard').classList.toggle('is-warn', !isFinite(r.paybackMonths) || r.paybackMonths > 36);
+
+    // Verdict badge
+    const verdict = document.getElementById('verdictBadge');
+    if (r.profit < 0){
+      verdict.innerHTML = '<span class="dot"></span>ขาดทุน — Not viable at these numbers';
+    } else if (r.roiAnnual >= 60){
+      verdict.innerHTML = '<span class="dot"></span>คุ้มค่าการลงทุน — Profitable from month one';
+    } else if (r.roiAnnual >= 20){
+      verdict.innerHTML = '<span class="dot"></span>คุ้มค่าปานกลาง — Moderately worth it';
+    } else {
+      verdict.innerHTML = '<span class="dot"></span>ผลตอบแทนต่ำ — Thin margins, proceed with caution';
+    }
+
+    // Stage 1 — Revenue
+    document.getElementById('p1Revenue').textContent = formatBaht(r.revenue) + ' / month';
+    document.getElementById('p1Bar').style.width = Math.min(100, (r.revenue / 300000) * 100) + '%';
+
+    // Stage 2 — Cost
+    const p2Bar = document.getElementById('p2Bar');
+    p2Bar.innerHTML = '';
+    const fixedPct = (r.fixed / r.totalCost) * 100;
+    const varPctDisplay = 100 - fixedPct;
+    const segFixed = document.createElement('div');
+    segFixed.className = 'seg'; segFixed.style.width = fixedPct + '%'; segFixed.style.background = 'var(--gold)';
+    segFixed.textContent = fixedPct > 12 ? Math.round(fixedPct) + '%' : '';
+    const segVar = document.createElement('div');
+    segVar.className = 'seg'; segVar.style.width = varPctDisplay + '%'; segVar.style.background = 'var(--coral)';
+    segVar.textContent = varPctDisplay > 12 ? Math.round(varPctDisplay) + '%' : '';
+    p2Bar.appendChild(segFixed); p2Bar.appendChild(segVar);
+    document.getElementById('p2Fixed').textContent = formatBaht(r.fixed);
+    document.getElementById('p2Var').textContent = formatBaht(r.variableCost);
+    document.getElementById('p2Total').textContent = formatBaht(r.totalCost);
+
+    // Stage 3 — Profit bridge
+    const maxBar = Math.max(r.revenue, r.totalCost, Math.abs(r.profit));
+    document.getElementById('p3RevVal').textContent = formatBaht(r.revenue);
+    document.getElementById('p3CostVal').textContent = formatBaht(r.totalCost);
+    document.getElementById('p3ProfitVal').textContent = formatBaht(r.profit);
+    document.getElementById('p3CostBar').style.height = Math.max(4, (r.totalCost / maxBar) * 100) + '%';
+    const profitBar = document.getElementById('p3ProfitBar');
+    profitBar.style.height = Math.max(4, (Math.abs(r.profit) / maxBar) * 100) + '%';
+    profitBar.style.background = r.profit >= 0 ? 'var(--green-dark)' : 'var(--coral)';
+
+    // Stage 4 — ROI ring
+    const roiClamped = Math.max(0, Math.min(200, r.roiAnnual));
+    const circumference = 452.4;
+    const offset = circumference * (1 - roiClamped / 200);
+    const ring = document.getElementById('roiRingFill');
+    ring.setAttribute('stroke-dashoffset', offset);
+    ring.setAttribute('stroke', r.roiAnnual < 0 ? 'var(--coral)' : 'var(--green)');
+    document.getElementById('p4RoiNum').textContent = r.roiAnnual.toFixed(0) + '%';
+    let rating, desc;
+    if (r.roiAnnual < 0){ rating = 'Negative ROI'; desc = 'Losing money at these settings — revisit cost or pricing before committing.'; }
+    else if (r.roiAnnual < 20){ rating = 'Weak ROI'; desc = 'Below typical small-business hurdle rates. Thin cushion for a slow month.'; }
+    else if (r.roiAnnual < 60){ rating = 'Moderate ROI'; desc = 'A reasonable return, in line with a decent independent food business.'; }
+    else { rating = 'Strong ROI'; desc = 'Annual profit comfortably clears the initial investment more than once — a low-risk bet for this zone.'; }
+    document.getElementById('p4Rating').textContent = rating;
+    document.getElementById('p4Desc').textContent = desc;
+
+    // Stage 5 — Payback timeline
+    const scaleMax = 36;
+    const pct = isFinite(r.paybackMonths) ? Math.min(100, (r.paybackMonths / scaleMax) * 100) : 100;
+    document.getElementById('p5Fill').style.width = pct + '%';
+    document.getElementById('p5Fill').style.background = isFinite(r.paybackMonths) && r.paybackMonths <= 24 ? 'var(--green)' : 'var(--coral)';
+    const marker = document.getElementById('p5Marker');
+    marker.style.left = pct + '%';
+    marker.textContent = '';
+    const flagDiv = document.createElement('div');
+    flagDiv.className = 'flag';
+    marker.appendChild(document.createTextNode(isFinite(r.paybackMonths) ? r.paybackMonths.toFixed(1) + ' mo' : '36+ mo'));
+    marker.appendChild(flagDiv);
+
+    // Stage 6 — Sensitivity tornado
+    const scenarios = [-0.20, -0.10, 0, 0.10, 0.20];
+    const tornado = document.getElementById('tornadoChart');
+    tornado.innerHTML = '';
+    const scenarioResults = scenarios.map(pctChange => {
+      const rev = r.revenue * (1 + pctChange);
+      const cost = r.fixed + rev * r.varPct;
+      const profit = rev - cost;
+      return { pctChange, profit };
+    });
+    const maxAbs = Math.max(...scenarioResults.map(s => Math.abs(s.profit)), 1);
+
+    scenarioResults.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'tornado-row';
+
+      const label = document.createElement('div');
+      label.className = 't-label';
+      label.textContent = s.pctChange === 0 ? 'Base' : (s.pctChange > 0 ? '+' : '') + Math.round(s.pctChange*100) + '%';
+      row.appendChild(label);
+
+      const track = document.createElement('div');
+      track.className = 'tornado-track';
+      const zero = document.createElement('div'); zero.className = 'zero-line'; track.appendChild(zero);
+
+      const bar = document.createElement('div');
+      bar.className = 'tornado-bar';
+      const widthPct = (Math.abs(s.profit) / maxAbs) * 48;
+      bar.style.width = widthPct + '%';
+      bar.style.background = s.profit >= 0 ? 'var(--green)' : 'var(--coral)';
+      if (s.profit >= 0){ bar.style.left = '50%'; } else { bar.style.right = '50%'; }
+      track.appendChild(bar);
+      row.appendChild(track);
+
+      const val = document.createElement('div');
+      val.className = 't-val ' + (s.profit >= 0 ? 'is-pos' : 'is-neg');
+      val.textContent = formatBaht(s.profit);
+      row.appendChild(val);
+
+      tornado.appendChild(row);
+    });
+  }
+
+  [revenueSlider, fixedSlider, varSlider, investSlider, priceSlider].forEach(s => s.addEventListener('input', renderAll));
+  renderAll();
+
+  // ---------------------------------------------------------
+  // Pipeline stepper
+  // ---------------------------------------------------------
+  const steps = document.querySelectorAll('.pipe-step');
+  const panels = document.querySelectorAll('.demo-stage');
+  steps.forEach(step => {
+    step.addEventListener('click', () => {
+      const stage = step.dataset.stage;
+      steps.forEach(s => s.classList.toggle('is-active', s.dataset.stage === stage));
+      panels.forEach(p => p.style.display = p.dataset.panel === stage ? 'block' : 'none');
+    });
+  });
+
+}
+
+function __init_onepage_result() {
+
+  // ---------------------------------------------------------
+  // Output 1: Location Ranking table
+  // ---------------------------------------------------------
+  const areas = [
+    { rank:1, area:'Area A', score:85, competitor:'Medium', sales:'High' },
+    { rank:2, area:'Area B', score:78, competitor:'Low', sales:'Medium' },
+    { rank:3, area:'Area C', score:72, competitor:'High', sales:'High' }
+  ];
+  const levelRank = { Low:1, Medium:2, High:3 };
+
+  const rankBody = document.getElementById('rankBody');
+  let sortKey = 'rank';
+  let sortDir = 1;
+
+  function levelBadge(level, invert){
+    const cls = level === 'Low' ? (invert ? 'lvl-high' : 'lvl-low')
+              : level === 'High' ? (invert ? 'lvl-low' : 'lvl-high')
+              : 'lvl-medium';
+    return `<span class="level-badge ${cls}">${level}</span>`;
+  }
+
+  function renderRankTable(){
+    const sorted = [...areas].sort((a, b) => {
+      let av = a[sortKey], bv = b[sortKey];
+      if (sortKey === 'competitor' || sortKey === 'sales'){ av = levelRank[av]; bv = levelRank[bv]; }
+      return (av > bv ? 1 : av < bv ? -1 : 0) * sortDir;
+    });
+
+    rankBody.innerHTML = sorted.map(a => `
+      <tr class="${a.rank === 1 ? 'rank-1' : ''}">
+        <td><span class="rank-badge">${a.rank}</span></td>
+        <td class="area-name">${a.area}</td>
+        <td>
+          <div class="score-cell">
+            <div class="score-bar"><span style="width:${a.score}%;"></span></div>
+            <span>${a.score}/100</span>
+          </div>
+        </td>
+        <td>${levelBadge(a.competitor, true)}</td>
+        <td>${levelBadge(a.sales, false)}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.querySelectorAll('#rankTable th').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.key;
+      if (sortKey === key){ sortDir *= -1; } else { sortKey = key; sortDir = 1; }
+      document.querySelectorAll('#rankTable th').forEach(h => {
+        h.classList.toggle('sorted', h.dataset.key === sortKey);
+        const arrow = h.querySelector('.arrow');
+        if (arrow) arrow.textContent = h.dataset.key === sortKey ? (sortDir === 1 ? '↑' : '↓') : '↕';
+      });
+      renderRankTable();
+    });
+  });
+  renderRankTable();
+
+  // ---------------------------------------------------------
+  // Output 2: Map (same pattern as Area Analysis layer)
+  // ---------------------------------------------------------
+  const map = L.map('resultMap', { scrollWheelZoom: false }).setView([13.7440, 100.5390], 14);
+  window.__resultMap = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const colors = { high: '#2FA97E', competitor: '#FF6B4A', gap: '#7C6FE0', recommend: '#3E63FF' };
+  const labels = {
+    high: 'พื้นที่ลูกค้าสูง',
+    competitor: 'จุดคู่แข่ง',
+    gap: 'พื้นที่ว่างทางการตลาด',
+    recommend: 'จุดแนะนำสำหรับเปิดร้าน'
+  };
+
+  function pinIcon(color){
+    return L.divIcon({
+      className: '',
+      html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 3px 8px rgba(20,22,43,0.3);"></div>`,
+      iconSize: [22, 22], iconAnchor: [11, 22], popupAnchor: [0, -20]
+    });
+  }
+
+  const points = [
+    { group:'recommend', name:'สยาม–ราชเทวี', lat:13.7466, lng:100.5330, info:'คะแนนรวมสูงสุดในโซน — เดินเท้าหนาแน่น ใกล้ออฟฟิศและ BTS' },
+    { group:'high', name:'อโศก', lat:13.7368, lng:100.5602, info:'พนักงานออฟฟิศหนาแน่นช่วงเที่ยง กำลังซื้อสูง' },
+    { group:'high', name:'ประตูน้ำ', lat:13.7524, lng:100.5406, info:'ผู้คนพลุกพล่านตลอดวัน ใกล้แหล่งช้อปปิ้ง' },
+    { group:'competitor', name:'ทองหล่อ ซ.10', lat:13.7305, lng:100.5813, info:'ร้านก๋วยเตี๋ยวเนื้อ 3 ร้านในระยะ 300 ม. คะแนนเฉลี่ย 4.2' },
+    { group:'competitor', name:'สีลม ซ.4', lat:13.7256, lng:100.5300, info:'คู่แข่งรายใหญ่ 1 ราย เปิดมากว่า 10 ปี' },
+    { group:'gap', name:'อารีย์เหนือ', lat:13.7793, lng:100.5448, info:'ความหนาแน่นสูงแต่ยังไม่มีร้านก๋วยเตี๋ยวเนื้อในระยะ 500 ม.' },
+    { group:'gap', name:'สาทรใต้', lat:13.7145, lng:100.5296, info:'คอนโดใหม่จำนวนมาก ยังไม่มีร้านอาหารเช้า-เที่ยงรองรับ' }
+  ];
+
+  const layerGroups = { high: L.layerGroup(), competitor: L.layerGroup(), gap: L.layerGroup(), recommend: L.layerGroup() };
+
+  points.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: pinIcon(colors[p.group]) });
+    marker.bindPopup(
+      `<div class="popup-title">${p.name}</div>` +
+      `<span class="popup-tag" style="background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>` +
+      `<div class="popup-desc">${p.info}</div>`
+    );
+    marker.addTo(layerGroups[p.group]);
+  });
+  Object.values(layerGroups).forEach(g => g.addTo(map));
+
+  document.querySelectorAll('.legend-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const group = chip.dataset.group;
+      const isOff = chip.classList.toggle('is-off');
+      if (isOff) map.removeLayer(layerGroups[group]); else map.addLayer(layerGroups[group]);
+    });
+  });
+
+  // ---------------------------------------------------------
+  // Quick nav active-state on scroll
+  // ---------------------------------------------------------
+  const qnButtons = document.querySelectorAll('.qn-btn');
+  const sections = ['out1','out2','out3','out4'].map(id => document.getElementById(id));
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        qnButtons.forEach(btn => btn.classList.toggle('is-active', btn.dataset.target === entry.target.id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -50% 0px', threshold: 0 });
+
+  sections.forEach(sec => observer.observe(sec));
+
+}
+
+
+// ---------------------------------------------------------
+// SPA router — shows/hides page sections based on the URL hash
+// ---------------------------------------------------------
+const __pageIds = ['index','area-analysis','competitor-intelligence','review-analytics','predictive-analytics','feasibility','decision-support','onepage-result'];
+
+function showPage(id){
+  if (!__pageIds.includes(id)) id = 'index';
+
+  const overlay = document.getElementById('pageFade');
+  const current = __pageIds.find(pid => {
+    const el = document.getElementById('page-' + pid);
+    return el && el.style.display !== 'none';
+  });
+
+  // No-op if we're already on this page (e.g. re-navigating via a stale hash)
+  if (current === id) return;
+
+  overlay.classList.add('is-active');
+
+  // Swap the underlying content once the fade has covered the screen.
+  setTimeout(() => {
+    __pageIds.forEach(pid => {
+      const el = document.getElementById('page-' + pid);
+      if (el) el.style.display = (pid === id) ? 'block' : 'none';
+    });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (id === 'area-analysis' && window.__areaMap) setTimeout(() => window.__areaMap.invalidateSize(), 60);
+    if (id === 'onepage-result' && window.__resultMap) setTimeout(() => window.__resultMap.invalidateSize(), 60);
+    overlay.classList.remove('is-active');
+  }, 260);
+}
+
+function __routeFromHash(){
+  const id = (location.hash || '#index').slice(1);
+  if (__pageIds.includes(id)) {
+    showPage(id);
+  }
+  // else: an in-page anchor (e.g. #out1 on OnePage Result) — leave the current
+  // page as-is and let the browser's native anchor scrolling handle it.
+}
+
+window.addEventListener('hashchange', __routeFromHash);
+
+// ---------------------------------------------------------
+// Boot: run every page's setup once, then route to the current hash
+// ---------------------------------------------------------
+  __init_index();
+  __init_area_analysis();
+  __init_competitor_intelligence();
+  __init_review_analytics();
+  __init_predictive_analytics();
+  __init_feasibility();
+  __init_onepage_result();
+__routeFromHash();
+
+</script>
+
+</body>
+</html>

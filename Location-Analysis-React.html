@@ -1,0 +1,4679 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beef Noodle Shop Location Analysis (React Standalone)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <style>
+    /* ---------- Page-to-page fade transition ---------- */
+    #pageFade {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .28s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #pageFade.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    #pageFade .pf-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .2s ease .08s;
+    }
+    #pageFade.is-active .pf-mark {
+      opacity: 1;
+    }
+
+    :root {
+      --bg: #F6F5F2;
+      --card: #FFFFFF;
+      --ink: #14162B;
+      --muted: #6B6F80;
+      --line: #E7E5DF;
+
+      --blue: #3E63FF;
+      --blue-tint: #E8ECFF;
+      --coral: #FF6B4A;
+      --coral-tint: #FFE8E2;
+      --navy: #14162B;
+      --navy-tint: #ECECF5;
+      --purple: #7C6FE0;
+      --purple-dark: #4B3F99;
+      --purple-tint: #ECE9FC;
+      --green: #2FA97E;
+      --green-dark: #1E7A5A;
+      --green-tint: #E1F5EC;
+      --gold: #F2A93B;
+      --gold-dark: #A56A0A;
+      --gold-tint: #FDEEDA;
+
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --shadow-card: 0 30px 60px -20px rgba(20,22,43,0.18), 0 2px 8px rgba(20,22,43,0.04);
+      --shadow-tile: 0 10px 24px -12px rgba(20,22,43,0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: var(--bg);
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      padding: 40px 20px 80px;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Sora', 'Noto Sans Thai', system-ui, sans-serif;
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      border: 1px solid rgba(20,22,43,0.04);
+      position: relative;
+    }
+
+    /* ---------- Top header ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 40px;
+      border-bottom: 1px solid var(--line);
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .brand-name span {
+      display: block;
+      font-family: 'Inter';
+      font-weight: 500;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .nav-links a {
+      color: var(--muted);
+      transition: color .15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .btn-pill {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-family: 'Inter';
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+      white-space: nowrap;
+    }
+    .btn-pill:hover {
+      background: #25274a;
+    }
+    .btn-pill:focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .headline-row {
+      padding: 36px 40px 8px;
+    }
+    .headline-row h1 {
+      font-size: clamp(28px, 3.6vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .headline-row p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 560px;
+    }
+
+    /* ---------- Split layout ---------- */
+    .split {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+    }
+
+    .left {
+      padding: 20px 40px 44px;
+    }
+
+    .right {
+      background: #FBFAF8;
+      border-left: 1px solid var(--line);
+      padding: 32px 36px 40px;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    .left h2 {
+      font-size: clamp(22px, 2.6vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 22px;
+    }
+
+    /* Search bar */
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #F2F1ED;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 6px 6px 20px;
+      margin-bottom: 32px;
+      max-width: 560px;
+    }
+    .search-row svg {
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+    .search-row input {
+      border: none;
+      background: transparent;
+      outline: none;
+      flex: 1;
+      font-family: 'Inter';
+      font-size: 14px;
+      color: var(--ink);
+      padding: 10px 0;
+    }
+    .search-row input::placeholder {
+      color: var(--muted);
+    }
+    .search-row button {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-family: 'Inter';
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .search-row button:hover {
+      background: #25274a;
+    }
+
+    /* Tile grid */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .tile {
+      position: relative;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 20px;
+      min-height: 150px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-tile);
+      transition: transform .18s ease, box-shadow .18s ease, outline-color .15s ease;
+      outline: 3px solid transparent;
+      outline-offset: 2px;
+      font-family: inherit;
+    }
+    .tile:hover {
+      transform: translateY(-3px);
+    }
+    .tile:focus-visible {
+      outline-color: var(--ink);
+    }
+
+    .tile .num {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 12px;
+      opacity: 0.65;
+      letter-spacing: 0.04em;
+    }
+    .tile .title {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.25;
+      margin-top: 14px;
+    }
+    .tile .tag {
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-top: 6px;
+      opacity: 0.85;
+      line-height: 1.35;
+    }
+
+    .tile .check {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      border: 1.5px solid rgba(255,255,255,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity .15s ease, transform .15s ease;
+    }
+    .tile.is-selected .check {
+      opacity: 1;
+      transform: scale(1);
+      background: #fff;
+    }
+    .tile.is-selected {
+      outline-color: var(--ink);
+    }
+    .tile.is-selected .check svg {
+      color: var(--ink);
+    }
+
+    .tile-blue {
+      background: var(--blue);
+      color: #fff;
+    }
+    .tile-coral {
+      background: var(--coral);
+      color: #fff;
+    }
+    .tile-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+    .tile-purple {
+      background: var(--purple);
+      color: #fff;
+    }
+    .tile-green {
+      background: var(--green);
+      color: #fff;
+    }
+    .tile-gold {
+      background: var(--gold);
+      color: #2b1c02;
+    }
+    .tile-gold .check {
+      border-color: rgba(43,28,2,0.4);
+    }
+    .tile-gold .check svg {
+      color: #2b1c02;
+    }
+
+    .tap-hint {
+      margin-top: 26px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tap-hint::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    /* ---------- Right panel ---------- */
+    .right h3 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .right > p.sub {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin: 8px 0 26px;
+      line-height: 1.5;
+    }
+
+    /* Bowl-layer signature diagram */
+    .bowl {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 30px;
+    }
+    .bowl-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+      transition: background .15s ease;
+    }
+    .bowl-row:hover, .bowl-row.is-active {
+      background: #F1EFEA;
+    }
+    .bowl-row .swatch {
+      width: 36px;
+      height: 10px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .bowl-row .bowl-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .bowl-row .bowl-idx {
+      font-family: 'Sora';
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      width: 18px;
+    }
+
+    .layer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-top: 1px solid var(--line);
+    }
+    .layer-item {
+      display: flex;
+      gap: 14px;
+      padding: 16px 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    .layer-item .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+    .layer-item h4 {
+      font-family: 'Sora';
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .layer-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ---------- Area Analysis Layer ---------- */
+    .back-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      transition: color .15s ease, border-color .15s ease;
+    }
+    .back-link:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .header-block {
+      padding: 32px 40px 8px;
+    }
+    .header-block .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+    .header-block .eyebrow .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .header-block h1 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .header-block .th-line {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+    .header-block .sub {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin-top: 6px;
+      max-width: 640px;
+      line-height: 1.55;
+    }
+
+    .verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--blue-tint);
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .verdict .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .section {
+      padding: 28px 40px;
+      border-top: 1px solid var(--line);
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .section-head h2 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .section-head .hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .section-intro {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 6px 0 22px;
+      max-width: 680px;
+      line-height: 1.55;
+    }
+
+    .var-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    .var-card {
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+    }
+    .var-card .icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .var-card h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .var-card .val {
+      font-family: 'Sora';
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 10px;
+    }
+    .var-card .level {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .level-high {
+      background: var(--green-tint);
+      color: var(--green);
+    }
+    .level-medium {
+      background: var(--gold-tint);
+      color: #a56a0a;
+    }
+    .level-low {
+      background: var(--coral-tint);
+      color: var(--coral);
+    }
+
+    .gauge {
+      height: 6px;
+      border-radius: 4px;
+      background: var(--line);
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    .gauge > span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .var-card p.desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 0;
+      line-height: 1.45;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .legend-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+      user-select: none;
+    }
+    .legend-chip .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .legend-chip.is-off {
+      opacity: 0.4;
+    }
+    .legend-chip:hover {
+      border-color: var(--ink);
+    }
+
+    #map, #resultMap {
+      width: 100%;
+      height: 420px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+    }
+    .popup-title {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 3px;
+    }
+    .popup-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .popup-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .topic-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .topic-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding: 0 12px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .topic-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .topic-table tr:last-child td {
+      border-bottom: none;
+    }
+    .topic-table td.name {
+      font-weight: 700;
+      font-family: 'Sora';
+    }
+    .freq-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .freq-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 4px;
+      background: var(--line);
+      overflow: hidden;
+      min-width: 60px;
+    }
+    .freq-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: var(--navy);
+    }
+    .freq-pct {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 13px;
+      width: 36px;
+      text-align: right;
+    }
+    .sentiment-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .sent-positive {
+      background: var(--green-tint);
+      color: var(--green-dark);
+    }
+    .sent-negative {
+      background: var(--coral-tint);
+      color: var(--coral);
+    }
+    .sent-mixed {
+      background: var(--gold-tint);
+      color: var(--gold-dark);
+    }
+
+    /* ---------- Competitor Intelligence ---------- */
+    .formula-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 26px;
+    }
+    .formula-strip .fterm {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .formula-strip .flabel {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-top: 3px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .formula-strip .fchip {
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 14px;
+      text-align: center;
+    }
+    .formula-strip .fop {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .formula-strip .farrow {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 18px;
+      margin: 0 4px;
+    }
+    .formula-strip .fresult {
+      margin-left: auto;
+      background: var(--coral);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 110px;
+    }
+    .formula-strip .fresult .flabel {
+      color: rgba(255,255,255,0.75);
+    }
+    .formula-strip .fresult .fterm {
+      font-size: 22px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 8px;
+    }
+    .calc-card {
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .calc-card .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .calc-card h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .calc-card .live-val {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--coral);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--coral);
+      cursor: pointer;
+    }
+    .calc-card .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .strength-wrap {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .gauge-ring {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 0 auto;
+    }
+    .gauge-ring svg {
+      transform: rotate(-90deg);
+    }
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .gauge-center .num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 34px;
+    }
+    .gauge-center .lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+      text-align: center;
+    }
+
+    .strength-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .strength-bar-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 46px;
+      align-items: center;
+      gap: 12px;
+    }
+    .strength-bar-row .lbl {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .strength-bar-row .track {
+      height: 10px;
+      border-radius: 6px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    .strength-bar-row .track > span {
+      display: block;
+      height: 100%;
+      border-radius: 6px;
+    }
+    .strength-bar-row .pct {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    table.comp-table, table.rank-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.comp-table th, table.rank-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding: 0 12px 12px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    table.comp-table th:hover, table.rank-table th:hover {
+      color: var(--ink);
+    }
+    table.comp-table th .arrow, table.rank-table th .arrow {
+      font-size: 10px;
+      margin-left: 3px;
+      opacity: 0.5;
+    }
+    table.comp-table th.sorted .arrow, table.rank-table th.sorted .arrow {
+      opacity: 1;
+      color: var(--coral);
+    }
+    table.rank-table th.sorted .arrow {
+      color: var(--blue);
+    }
+    table.comp-table td, table.rank-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+    table.comp-table tr:last-child td, table.rank-table tr:last-child td {
+      border-bottom: none;
+    }
+    table.comp-table tr.top-row {
+      background: var(--coral-tint);
+    }
+    table.comp-table td.name, table.rank-table td.name {
+      font-weight: 700;
+      font-family: 'Sora';
+    }
+    table.comp-table td.name .rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--coral);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    .score-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .score-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 4px;
+      background: var(--line);
+      overflow: hidden;
+      min-width: 60px;
+    }
+    .score-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: var(--coral);
+    }
+    .score-val {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 13.5px;
+      width: 40px;
+      text-align: right;
+    }
+
+    /* ---------- Review Analytics ---------- */
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+    .pipe-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #FBFAF8;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 16px 10px 12px;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease, transform .15s ease;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .pipe-step .idx {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--line);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+      transition: background .15s ease, color .15s ease;
+    }
+    .pipe-step:hover {
+      border-color: var(--navy);
+    }
+    .pipe-step.is-active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .pipe-step.is-active .idx {
+      background: #fff;
+      color: var(--navy);
+    }
+    .pipe-arrow {
+      color: var(--line);
+      font-size: 16px;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    .demo-panel {
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 24px 26px;
+      min-height: 150px;
+    }
+    .demo-panel .demo-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .raw-review {
+      font-size: 15px;
+      line-height: 1.7;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
+    }
+    .token-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .token {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .token.stop {
+      text-decoration: line-through;
+      color: var(--muted);
+      border-style: dashed;
+      opacity: 0.6;
+    }
+    .topic-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topic-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .topic-chip .words {
+      font-weight: 500;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .sent-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sent-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 16px;
+    }
+    .sent-item .topic-name {
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .insight-card {
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+    }
+    .insight-card .icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .insight-card .quote {
+      font-family: 'Noto Sans Thai', 'Sora', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+    .insight-card .gloss {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .insight-card .action-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .insight-card .action {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .ic-negative {
+      background: var(--coral-tint);
+    }
+    .ic-negative .icon {
+      background: #fff;
+    }
+    .ic-positive {
+      background: var(--green-tint);
+    }
+    .ic-positive .icon {
+      background: #fff;
+    }
+    .ic-mixed {
+      background: var(--gold-tint);
+    }
+    .ic-mixed .icon {
+      background: #fff;
+    }
+
+    .closing-banner {
+      margin-top: 22px;
+      background: var(--navy);
+      color: #fff;
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      font-size: 14px;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    /* ---------- Predictive Analytics ---------- */
+    .period-toggle {
+      display: inline-flex;
+      gap: 4px;
+      background: #F1EFEA;
+      border-radius: 999px;
+      padding: 4px;
+      margin-top: 16px;
+    }
+    .period-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: 'Inter';
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+    .period-btn.is-active {
+      background: var(--navy);
+      color: #fff;
+    }
+    .period-btn:hover:not(.is-active) {
+      color: var(--ink);
+    }
+
+    .formula-strip .fresult.bg-purple {
+      background: var(--purple);
+    }
+
+    .calc-card input[type="range"].accent-purple {
+      accent-color: var(--purple);
+    }
+    .calc-card .live-val.text-purple {
+      color: var(--purple);
+    }
+
+    .chart-card {
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+    }
+    .chart-card + .chart-card {
+      margin-top: 20px;
+    }
+    .chart-card .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .chart-card .unit-tag {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .chart-card .chart-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    svg.chart {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .axis-label {
+      font-size: 10.5px;
+      fill: var(--muted);
+      font-family: 'Inter';
+    }
+    .bar-rect {
+      cursor: pointer;
+      transition: opacity .15s ease;
+    }
+    .bar-rect:hover {
+      opacity: 0.8;
+    }
+
+    /* 4x4 Opportunity matrix */
+    .matrix-wrap {
+      display: grid;
+      grid-template-columns: 20px 90px 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .matrix-ylabel {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .matrix-rows {
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .matrix-row-label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+      min-height: 340px;
+    }
+    .matrix-cell {
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+    .zone-chip {
+      background: rgba(255,255,255,0.85);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      line-height: 1.3;
+      max-width: 100%;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .zone-chip:hover {
+      background: #fff;
+    }
+    .zone-chip .zc-name {
+      font-weight: 700;
+      font-family: 'Noto Sans Thai', 'Sora', system-ui, sans-serif;
+      display: block;
+    }
+    .zone-chip .zc-val {
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      font-size: 10.5px;
+    }
+
+    .matrix-xlabels {
+      display: grid;
+      grid-template-columns: 110px repeat(4, 1fr);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .matrix-xlabels span:first-child {
+      visibility: hidden;
+    }
+    .matrix-xlabel-title {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .matrix-legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .leg-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--navy);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transform: translate(-50%, -115%);
+      opacity: 0;
+      transition: opacity .1s ease;
+      white-space: nowrap;
+      z-index: 10;
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+    }
+    .chart-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    /* ---------- Feasibility ---------- */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .kpi-card {
+      background: var(--green);
+      color: #fff;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .kpi-card.is-warn {
+      background: var(--coral);
+    }
+    .kpi-card .klabel {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.85;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi-card .kval {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 24px;
+      margin-top: 6px;
+    }
+    .kpi-card .ksub {
+      font-size: 11.5px;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    .calc-card .live-val.text-green {
+      color: var(--green-dark);
+    }
+    .calc-card input[type="range"].accent-green {
+      accent-color: var(--green);
+    }
+
+    .pipe-step:hover.hover-green {
+      border-color: var(--green-dark);
+    }
+    .pipe-step.is-active.bg-green {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+    }
+    .pipe-step.is-active.bg-green .idx {
+      color: var(--green-dark);
+    }
+
+    /* Revenue stage */
+    .big-metric {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 34px;
+      color: var(--green-dark);
+    }
+    .big-metric-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .scale-bar {
+      height: 14px;
+      border-radius: 8px;
+      background: var(--line);
+      margin-top: 18px;
+      overflow: hidden;
+    }
+    .scale-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--green);
+    }
+
+    /* Cost stage */
+    .stack-bar {
+      display: flex;
+      height: 36px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .stack-bar .seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .cost-legend {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .cost-legend .li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cost-legend .sw {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    /* Profit stage */
+    .bridge-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      height: 160px;
+    }
+    .bridge-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      flex: 1;
+      height: 100%;
+    }
+    .bridge-col .bar {
+      width: 56px;
+      border-radius: 8px 8px 0 0;
+    }
+    .bridge-col .b-val {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .bridge-col .b-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    /* ROI stage */
+    .roi-wrap {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .roi-ring {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      flex-shrink: 0;
+    }
+    .roi-ring svg {
+      transform: rotate(-90deg);
+    }
+    .roi-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .roi-center .num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 28px;
+    }
+    .roi-center .lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .roi-rating {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .roi-desc {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 340px;
+      line-height: 1.5;
+    }
+
+    /* Payback stage */
+    .timeline-track {
+      position: relative;
+      height: 14px;
+      border-radius: 8px;
+      background: var(--line);
+      margin: 36px 0 12px;
+    }
+    .timeline-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--green);
+    }
+    .timeline-marker {
+      position: absolute;
+      top: -30px;
+      transform: translateX(-50%);
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--green-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .timeline-marker .flag {
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid var(--green-dark);
+      margin-top: 2px;
+    }
+    .timeline-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Sensitivity stage */
+    .tornado {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tornado-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 100px;
+      align-items: center;
+      gap: 12px;
+    }
+    .tornado-row .t-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: right;
+    }
+    .tornado-track {
+      position: relative;
+      height: 22px;
+      background: var(--line);
+      border-radius: 6px;
+    }
+    .tornado-track .zero-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(20,22,43,0.2);
+    }
+    .tornado-bar {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      border-radius: 4px;
+    }
+    .tornado-row .t-val {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    .t-val.is-neg {
+      color: var(--coral);
+    }
+    .t-val.is-pos {
+      color: var(--green-dark);
+    }
+
+    /* ---------- Decision Support ---------- */
+    .thesis {
+      padding: 44px 48px 28px;
+      text-align: center;
+    }
+    .thesis .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 18px;
+    }
+    .thesis .eyebrow .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .thesis h1 {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.4;
+    }
+    .thesis h1 s {
+      color: var(--muted);
+      font-weight: 600;
+      text-decoration-color: var(--coral);
+      text-decoration-thickness: 2px;
+    }
+    .thesis h1 .emph {
+      color: var(--gold-dark);
+    }
+    .thesis .sub {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-top: 14px;
+      font-weight: 500;
+    }
+
+    .hero {
+      margin: 0 48px 8px;
+      background: linear-gradient(155deg, #FFF8EC 0%, #FBF6EE 60%, #FDEEDA 100%);
+      border: 1px solid #F2DFB8;
+      border-radius: var(--radius-lg);
+      padding: 40px 40px 34px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stamp {
+      position: absolute;
+      top: 26px;
+      right: 34px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2.5px dashed var(--gold-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(-10deg);
+      color: var(--gold-dark);
+      background: rgba(255,255,255,0.5);
+    }
+    .stamp .s-top {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+    .stamp .s-num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 22px;
+      margin: 2px 0;
+    }
+    .stamp .s-bottom {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .hero .h-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-dark);
+      margin-bottom: 10px;
+    }
+    .hero h2 {
+      font-size: clamp(22px, 3.4vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      max-width: 520px;
+    }
+    .hero .h-sub {
+      font-size: 14px;
+      color: #7A6435;
+      margin-top: 10px;
+      max-width: 480px;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 14px;
+      margin-top: 26px;
+      flex-wrap: wrap;
+    }
+    .hstat {
+      background: rgba(255,255,255,0.7);
+      border: 1px solid #F2DFB8;
+      border-radius: 14px;
+      padding: 12px 18px;
+      min-width: 140px;
+    }
+    .hstat .hs-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--gold-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .hstat .hs-val {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 19px;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+
+    .synth {
+      padding: 30px 48px 6px;
+    }
+    .synth .s-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .synth-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    .synth-chip {
+      display: block;
+      text-decoration: none;
+      border-radius: 14px;
+      padding: 14px 12px;
+      border: 1px solid var(--line);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .synth-chip:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px -12px rgba(20,22,43,0.25);
+    }
+    .synth-chip .sc-num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .synth-chip .sc-title {
+      font-family: 'Sora';
+      font-weight: 700;
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.3;
+    }
+    .synth-chip .sc-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .synth-chip.current {
+      cursor: default;
+    }
+    .synth-chip.current:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .format-section {
+      padding: 30px 48px 8px;
+    }
+    .format-section h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .format-section .f-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 6px 0 20px;
+      max-width: 600px;
+      line-height: 1.55;
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .format-card {
+      border-radius: var(--radius-md);
+      padding: 16px 16px 18px;
+      border: 1.5px solid var(--line);
+      background: #FBFAF8;
+    }
+    .format-card.chosen {
+      background: var(--gold-tint);
+      border-color: var(--gold);
+      position: relative;
+    }
+    .format-card.chosen::before {
+      content: '✓ Chosen';
+      position: absolute;
+      top: -11px;
+      left: 14px;
+      background: var(--gold-dark);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .format-card h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      margin-top: 4px;
+    }
+    .format-card ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .format-card li {
+      font-size: 11.5px;
+      line-height: 1.4;
+      display: flex;
+      gap: 6px;
+    }
+    .format-card li.good {
+      color: var(--green-dark);
+    }
+    .format-card li.bad {
+      color: var(--coral);
+    }
+    .format-card li .mark {
+      flex-shrink: 0;
+      font-weight: 800;
+    }
+
+    .why-section {
+      padding: 26px 48px 8px;
+    }
+    .why-section h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .why-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .why-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .why-item .wi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--gold-tint);
+      color: var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: 'Sora';
+    }
+    .why-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    .why-item p b {
+      font-weight: 700;
+    }
+
+    .actions-section {
+      padding: 26px 48px 40px;
+    }
+    .actions-section h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-top: 1px solid var(--line);
+    }
+    .action-item {
+      display: flex;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: flex-start;
+    }
+    .action-item .a-num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--gold-dark);
+      width: 26px;
+      flex-shrink: 0;
+    }
+    .action-item .a-th {
+      font-weight: 700;
+      font-family: 'Noto Sans Thai', 'Sora', system-ui, sans-serif;
+      font-size: 14px;
+    }
+    .action-item .a-en {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.5;
+    }
+
+    .closing {
+      margin: 6px 48px 40px;
+      text-align: center;
+      padding: 22px;
+      border-radius: var(--radius-md);
+      background: var(--navy);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.6;
+    }
+    .closing b {
+      color: var(--gold);
+    }
+
+    /* ---------- OnePage Result ---------- */
+    .quicknav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--card);
+      padding: 10px 0;
+    }
+    .qn-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #F1EFEA;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .qn-btn .qn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .qn-btn.is-active {
+      background: var(--ink);
+      color: #fff;
+    }
+    .qn-btn:hover:not(.is-active) {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .section.scroll-margin {
+      scroll-margin-top: 90px;
+    }
+
+    .section-head .s-num {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    tr.rank-1 {
+      background: var(--green-tint);
+    }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 12px;
+      background: var(--line);
+      color: var(--muted);
+    }
+    tr.rank-1 .rank-badge {
+      background: var(--green);
+      color: #fff;
+    }
+    .score-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .score-bar {
+      width: 80px;
+      height: 6px;
+      border-radius: 4px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    .score-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: var(--blue);
+    }
+    .level-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .lvl-low {
+      background: var(--green-tint);
+      color: var(--green-dark);
+    }
+    .lvl-medium {
+      background: var(--gold-tint);
+      color: var(--gold-dark);
+    }
+    .lvl-high {
+      background: var(--coral-tint);
+      color: var(--coral);
+    }
+
+    .fin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .fin-card {
+      background: #FBFAF8;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+    .fin-card .fc-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--green-tint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .fin-card .fc-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .fin-card .fc-val {
+      font-family: 'Sora';
+      font-weight: 800;
+      font-size: 22px;
+      margin-top: 6px;
+      color: var(--ink);
+    }
+
+    .bottom-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 26px 40px 36px;
+    }
+    .bottom-cta p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.5;
+    }
+    .btn-dark {
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      padding: 14px 26px;
+      border-radius: 999px;
+      font-family: 'Inter';
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background .15s ease;
+    }
+    .btn-dark:hover {
+      background: #25274a;
+    }
+
+    /* ---------- Google Maps Settings panel & map viewport ---------- */
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+    .btn-settings {
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--muted);
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .btn-settings:hover, .btn-settings.is-active {
+      color: var(--ink);
+      border-color: var(--ink);
+      background: #f1efea;
+    }
+    .settings-dropdown {
+      position: absolute;
+      top: 46px;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(20,22,43,0.12);
+      padding: 16px;
+      width: 280px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .settings-dropdown h4 {
+      margin: 0;
+      font-size: 13.5px;
+      font-family: 'Sora';
+    }
+    .settings-dropdown p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .settings-dropdown input {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-family: monospace;
+      outline: none;
+    }
+    .settings-dropdown button {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-end;
+    }
+    .google-map-wrapper {
+      width: 100%;
+      height: 420px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1080px) {
+      .calc-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .var-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .synth-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .format-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .fin-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 880px) {
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .right {
+        border-left: none;
+        border-top: 1px solid var(--line);
+      }
+      .tile-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .topbar {
+        padding: 20px 24px;
+      }
+      .headline-row {
+        padding: 28px 24px 4px;
+      }
+      .left {
+        padding: 20px 24px 36px;
+      }
+      .right {
+        padding: 28px 24px 36px;
+      }
+
+      .header-block {
+        padding: 26px 24px 4px;
+      }
+      .section {
+        padding: 24px 24px;
+      }
+      .var-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .strength-wrap {
+        grid-template-columns: 1fr;
+      }
+      .formula-strip .fresult {
+        margin-left: 0;
+        width: 100%;
+      }
+      table.comp-table {
+        display: block;
+        overflow-x: auto;
+      }
+
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+      .pipe-arrow {
+        display: none;
+      }
+      .pipeline {
+        gap: 8px;
+      }
+
+      .roi-wrap {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .tornado-row {
+        grid-template-columns: 70px 1fr 80px;
+      }
+
+      .header-block {
+        padding: 26px 24px 16px;
+      }
+      table.rank-table {
+        display: block;
+        overflow-x: auto;
+      }
+      .bottom-cta {
+        padding: 24px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .thesis {
+        padding: 32px 24px 20px;
+      }
+      .hero {
+        margin: 0 20px 8px;
+        padding: 28px 22px 26px;
+      }
+      .stamp {
+        position: static;
+        margin: 0 0 18px;
+        transform: rotate(-6deg);
+      }
+      .synth {
+        padding: 26px 24px 6px;
+      }
+      .synth-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .format-section, .why-section, .actions-section {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      .format-grid {
+        grid-template-columns: 1fr;
+      }
+      .closing {
+        margin: 6px 24px 32px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .tile-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+      .var-grid {
+        grid-template-columns: 1fr;
+      }
+      #map {
+        height: 340px;
+      }
+      .fin-grid {
+        grid-template-columns: 1fr;
+      }
+      #resultMap {
+        height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+      html {
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+
+  <!-- React, ReactDOM, and Babel CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+</head>
+<body>
+
+  <div id="root"></div>
+
+  <!-- React code -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    function formatBaht(n) {
+      const rounded = Math.round(n);
+      return (rounded < 0 ? '-฿' : '฿') + Math.abs(rounded).toLocaleString();
+    }
+
+    function formatCompact(n) {
+      if (n >= 1000000) return '฿' + (n / 1000000).toFixed(2) + 'M';
+      if (n >= 1000) return '฿' + Math.round(n / 1000) + 'k';
+      return '฿' + Math.round(n);
+    }
+
+    function predictSalesWeekly(popDensity, income, compStrength, sentiment) {
+      const base = 15000;
+      return base + popDensity * 120 + income * 150 - compStrength * 80 + sentiment * 100;
+    }
+
+    function getDesirabilityColor(row, col) {
+      const score = (row - col + 3) / 6;
+      const stops = [
+        [0.0, [255, 107, 74]], // coral
+        [0.5, [242, 169, 59]], // gold
+        [1.0, [47, 169, 126]]  // green
+      ];
+      let a = stops[0], b = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (score >= stops[i][0] && score <= stops[i + 1][0]) {
+          a = stops[i];
+          b = stops[i + 1];
+          break;
+        }
+      }
+      const span = b[0] - a[0] || 1;
+      const lt = (score - a[0]) / span;
+      const rgb = a[1].map((v, idx) => Math.round(v + (b[1][idx] - v) * lt));
+      return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.22)`;
+    }
+
+    // ==========================================
+    // 1. PageFade Component
+    // ==========================================
+    function PageFade({ isActive }) {
+      return (
+        <div id="pageFade" className={isActive ? 'is-active' : ''}>
+          <div className="pf-mark">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"/>
+              <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
+            </svg>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 2. Topbar Component
+    // ==========================================
+    function Topbar({ onNavigate, showBackLink, apiKey, onApiKeyChange }) {
+      const [isOpen, setIsOpen] = useState(false);
+
+      return (
+        <div className="topbar">
+          <div className="brand" onClick={() => onNavigate('index')} style={{ cursor: 'pointer' }}>
+            <div className="brand-mark">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"/>
+                <path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
+                <path d="M9 8c.5-1 .5-2 0-3M12 7c.5-1.2.5-2.3 0-3.4M15 8c.5-1 .5-2 0-3" stroke="#fff" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div className="brand-name">Broth&amp;Data<span>Location Intelligence</span></div>
+          </div>
+          
+          <div className="topbar-actions">
+            <button 
+              className={`btn-settings ${isOpen ? 'is-active' : ''}`}
+              onClick={() => setIsOpen(!isOpen)}
+              title="Google Maps API Settings"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+            
+            {isOpen && (
+              <div className="settings-dropdown">
+                <h4>Google API Settings</h4>
+                <p>Enter a Google Maps API key to load live maps, address searches, and nearby places.</p>
+                <input
+                  type="password"
+                  placeholder="Paste AIzaSy... API key"
+                  value={apiKey || ''}
+                  onChange={(e) => onApiKeyChange(e.target.value)}
+                />
+                <button onClick={() => setIsOpen(false)}>Close</button>
+              </div>
+            )}
+
+            {showBackLink ? (
+              <a href="#index" className="back-link" onClick={(e) => { e.preventDefault(); onNavigate('index'); }}>
+                ← Back to layers
+              </a>
+            ) : (
+              <button className="btn-pill" id="startAnalysisBtn" onClick={() => onNavigate('onepage-result')}>
+                OnePage Result
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 3. IndexPage Component
+    // ==========================================
+    const LAYERS = [
+      { id: '1', key: 'area-analysis', title: 'Area Analysis', tag: 'Foot traffic, demographics, rent per square meter', color: 'blue', swatchColor: 'var(--blue)' },
+      { id: '2', key: 'competitor-intelligence', title: 'Competitor Intelligence', tag: 'Who\'s already serving noodles nearby, and how well', color: 'coral', swatchColor: 'var(--coral)' },
+      { id: '3', key: 'review-analytics', title: 'Review Analytics (NLP)', tag: 'What diners actually complain about, mined from reviews', color: 'navy', swatchColor: 'var(--navy)' },
+      { id: '4', key: 'predictive-analytics', title: 'Predictive Analytics', tag: 'Forecast sales before you sign the lease', color: 'purple', swatchColor: 'var(--purple)' },
+      { id: '5', key: 'feasibility', title: 'Feasibility', tag: 'Setup cost, breakeven point, margin check', color: 'green', swatchColor: 'var(--green)' },
+      { id: '6', key: 'decision-support', title: 'Decision Support', tag: 'One score, one clear go / no-go recommendation', color: 'gold', swatchColor: 'var(--gold)' }
+    ];
+
+    function IndexPage({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const [selectedLayer, setSelectedLayer] = useState(() => {
+        try {
+          const stored = localStorage.getItem('selectedLayer');
+          return stored ? JSON.parse(stored) : null;
+        } catch (e) {
+          return null;
+        }
+      });
+
+      const handleSelectLayer = (layerId, layerKey, layerTitle) => {
+        const layer = { id: layerId, name: layerTitle };
+        setSelectedLayer(layer);
+        try {
+          localStorage.setItem('selectedLayer', JSON.stringify(layer));
+        } catch (e) {}
+
+        setTimeout(() => {
+          onNavigate(layerKey);
+        }, 160);
+      };
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={false} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="headline-row">
+              <h1>Beef Noodle Shop Location Analysis</h1>
+              <p>Before you sign a lease, know if the bowl sells. We score any address across six layers of data.</p>
+            </div>
+            <div className="split">
+              <div className="left">
+                <div className="eyebrow">Get started with the study</div>
+                <h2>Which layer do you want to open first?</h2>
+                <div className="search-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+                    <path d="M21 21l-4.3-4.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <input type="text" placeholder="Search a district, street, or address" />
+                  <button type="button">Search</button>
+                </div>
+                <div className="tile-grid">
+                  {LAYERS.map(l => (
+                    <button
+                      key={l.id}
+                      className={`tile tile-${l.color} ${selectedLayer && selectedLayer.id === l.id ? 'is-selected' : ''}`}
+                      onClick={() => handleSelectLayer(l.id, l.key, l.title)}
+                    >
+                      <span className="num">0{l.id}</span>
+                      <span className="check">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                          <path d="M5 12l5 5L19 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                      <span>
+                        <span className="title">{l.title}</span>
+                        <span className="tag">{l.tag}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="tap-hint">Tap a layer to open it</div>
+              </div>
+              <div className="right">
+                <h3>We analyze in six layers.</h3>
+                <p className="sub">Like a real bowl, the answer is built up one layer at a time. Every location gets stacked through all six before we give you a verdict.</p>
+                <div className="bowl">
+                  {LAYERS.map(l => (
+                    <div
+                      key={l.id}
+                      className={`bowl-row ${selectedLayer && selectedLayer.id === l.id ? 'is-active' : ''}`}
+                      onClick={() => handleSelectLayer(l.id, l.key, l.title)}
+                    >
+                      <span className="bowl-idx">0{l.id}</span>
+                      <span className="swatch" style={{ background: l.swatchColor }}></span>
+                      <span className="bowl-label">{l.title}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="layer-list">
+                  <div className="layer-item">
+                    <span className="dot" style={{ background: 'var(--blue)' }}></span>
+                    <div>
+                      <h4>Area Analysis</h4>
+                      <p>Population density, income, foot traffic, and rent benchmarks for the block.</p>
+                    </div>
+                  </div>
+                  <div className="layer-item">
+                    <span className="dot" style={{ background: 'var(--coral)' }}></span>
+                    <div>
+                      <h4>Competitor Intelligence</h4>
+                      <p>Every noodle shop within range, mapped by rating, price, and menu overlap.</p>
+                    </div>
+                  </div>
+                  <div className="layer-item">
+                    <span className="dot" style={{ background: 'var(--navy)' }}></span>
+                    <div>
+                      <h4>Review Analytics (NLP)</h4>
+                      <p>Common complaints and praise pulled from thousands of local reviews.</p>
+                    </div>
+                  </div>
+                  <div className="layer-item">
+                    <span className="dot" style={{ background: 'var(--purple)' }}></span>
+                    <div>
+                      <h4>Predictive Analytics</h4>
+                      <p>A sales forecast modeled on comparable openings nearby.</p>
+                    </div>
+                  </div>
+                  <div className="layer-item">
+                    <span className="dot" style={{ background: 'var(--green)' }}></span>
+                    <div>
+                      <h4>Feasibility</h4>
+                      <p>Build-out cost, breakeven timeline, and margin under real rent.</p>
+                    </div>
+                  </div>
+                  <div className="layer-item" style={{ borderBottom: 'none' }}>
+                    <span className="dot" style={{ background: 'var(--gold)' }}></span>
+                    <div>
+                      <h4>Decision Support</h4>
+                      <p>Everything above, reduced to one score and one recommendation.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 4. AreaAnalysis Component
+    // ==========================================
+    const colors = { high: '#2FA97E', competitor: '#FF6B4A', gap: '#7C6FE0', recommend: '#3E63FF' };
+    const labels = {
+      high: 'พื้นที่ลูกค้าสูง',
+      competitor: 'จุดคู่แข่ง',
+      gap: 'พื้นที่ว่างทางการตลาด',
+      recommend: 'จุดแนะนำสำหรับเปิดร้าน'
+    };
+    const defaultPoints = [
+      { group: 'recommend', name: 'สยาม–ราชเทวี', lat: 13.7466, lng: 100.5330, info: 'คะแนนรวมสูงสุดในโซน — เดินเท้าหนาแน่น ใกล้ออฟฟิศและ BTS' },
+      { group: 'high', name: 'อโศก', lat: 13.7368, lng: 100.5602, info: 'พนักงานออฟฟิศหนาแน่นช่วงเที่ยง กำลังซื้อสูง' },
+      { group: 'high', name: 'ประตูน้ำ', lat: 13.7524, lng: 100.5406, info: 'ผู้คนพลุกพล่านตลอดวัน ใกล้แหล่งช้อปปิ้ง' },
+      { group: 'competitor', name: 'ทองหล่อ ซ.10', lat: 13.7305, lng: 100.5813, info: 'ร้านก๋วยเตี๋ยวเนื้อ 3 ร้านในระยะ 300 ม. คะแนนเฉลี่ย 4.2' },
+      { group: 'competitor', name: 'สีลม ซ.4', lat: 13.7256, lng: 100.5300, info: 'คู่แข่งรายใหญ่ 1 ราย เปิดมากว่า 10 ปี' },
+      { group: 'gap', name: 'อารีย์เหนือ', lat: 13.7793, lng: 100.5448, info: 'ความหนาแน่นสูงแต่ยังไม่มีร้านก๋วยเตี๋ยวเนื้อในระยะ 500 ม.' },
+      { group: 'gap', name: 'สาทรใต้', lat: 13.7145, lng: 100.5296, info: 'คอนโดใหม่จำนวนมาก ยังไม่มีร้านอาหารเช้า-เที่ยงรองรับ' }
+    ];
+
+    function AreaAnalysis({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const mapRef = useRef(null);
+      const mapInstanceRef = useRef(null);
+      const layersRef = useRef({});
+
+      const googleMapRef = useRef(null);
+      const googleMapInstanceRef = useRef(null);
+      const googleMarkersRef = useRef([]);
+      const autocompleteInputRef = useRef(null);
+
+      const [isGoogleLoaded, setIsGoogleLoaded] = useState(false);
+      const [isLiveSearch, setIsLiveSearch] = useState(false);
+      const [livePoints, setLivePoints] = useState([]);
+      const [nearbyCompetitorsCount, setNearbyCompetitorsCount] = useState(0);
+      const [nearbyPlacesCount, setNearbyPlacesCount] = useState(0);
+
+      const [visibleGroups, setVisibleGroups] = useState({
+        high: true,
+        competitor: true,
+        gap: true,
+        recommend: true
+      });
+
+      const popDensityScore = useMemo(() => {
+        return isLiveSearch ? Math.min(100, 35 + nearbyPlacesCount * 8) : 82;
+      }, [isLiveSearch, nearbyPlacesCount]);
+
+      const touristScore = useMemo(() => {
+        return isLiveSearch ? Math.min(100, 20 + nearbyCompetitorsCount * 6) : 48;
+      }, [isLiveSearch, nearbyCompetitorsCount]);
+
+      const nearbyPlacesScore = useMemo(() => {
+        return isLiveSearch ? Math.min(100, 15 + nearbyPlacesCount * 11) : 74;
+      }, [isLiveSearch, nearbyPlacesCount]);
+
+      const getLevelBadge = (score) => {
+        if (score < 40) return <span className="level level-low">Low</span>;
+        if (score <= 70) return <span className="level level-medium">Medium</span>;
+        return <span className="level level-high">High</span>;
+      };
+
+      // Dynamic Script Loader for Google Maps API
+      useEffect(() => {
+        if (!googleApiKey || googleApiKey === 'YOUR_GOOGLE_API_KEY_HERE') {
+          setIsGoogleLoaded(false);
+          return;
+        }
+
+        const scriptId = 'google-maps-script';
+        let script = document.getElementById(scriptId);
+
+        if (script) {
+          if (script.src.includes(`key=${googleApiKey}`)) {
+            if (window.google && window.google.maps) {
+              setIsGoogleLoaded(true);
+              return;
+            }
+          } else {
+            script.remove();
+            script = null;
+            if (window.google) window.google = undefined;
+            setIsGoogleLoaded(false);
+          }
+        }
+
+        if (!script) {
+          script = document.createElement('script');
+          script.id = scriptId;
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${googleApiKey}&libraries=places`;
+          script.async = true;
+          script.defer = true;
+          script.onload = () => {
+            setIsGoogleLoaded(true);
+          };
+          script.onerror = () => {
+            setIsGoogleLoaded(false);
+          };
+          document.head.appendChild(script);
+        }
+      }, [googleApiKey]);
+
+      // Leaflet Map setup (Fallback)
+      useEffect(() => {
+        if (isGoogleLoaded) return;
+
+        if (!mapInstanceRef.current && mapRef.current) {
+          const map = L.map(mapRef.current, { scrollWheelZoom: false }).setView([13.7440, 100.5390], 14);
+          mapInstanceRef.current = map;
+
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+          }).addTo(map);
+
+          const highGroup = L.layerGroup();
+          const competitorGroup = L.layerGroup();
+          const gapGroup = L.layerGroup();
+          const recommendGroup = L.layerGroup();
+
+          layersRef.current = {
+            high: highGroup,
+            competitor: competitorGroup,
+            gap: gapGroup,
+            recommend: recommendGroup
+          };
+
+          const pinIcon = (color) => L.divIcon({
+            className: '',
+            html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 3px 8px rgba(20,22,43,0.3);"></div>`,
+            iconSize: [22, 22],
+            iconAnchor: [11, 22],
+            popupAnchor: [0, -20]
+          });
+
+          defaultPoints.forEach(p => {
+            const marker = L.marker([p.lat, p.lng], { icon: pinIcon(colors[p.group]) });
+            marker.bindPopup(
+              `<div class="popup-title">${p.name}</div>` +
+              `<span class="popup-tag" style="background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>` +
+              `<div class="popup-desc">${p.info}</div>`
+            );
+            marker.addTo(layersRef.current[p.group]);
+          });
+
+          Object.values(layersRef.current).forEach(g => g.addTo(map));
+
+          setTimeout(() => {
+            if (mapInstanceRef.current) {
+              mapInstanceRef.current.invalidateSize();
+            }
+          }, 100);
+        }
+
+        return () => {
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.remove();
+            mapInstanceRef.current = null;
+          }
+        };
+      }, [isGoogleLoaded]);
+
+      // Sync visible Leaflet layers
+      useEffect(() => {
+        const map = mapInstanceRef.current;
+        if (map && !isGoogleLoaded) {
+          Object.entries(visibleGroups).forEach(([group, isVisible]) => {
+            const layer = layersRef.current[group];
+            if (layer) {
+              if (isVisible) {
+                if (!map.hasLayer(layer)) map.addLayer(layer);
+              } else {
+                if (map.hasLayer(layer)) map.removeLayer(layer);
+              }
+            }
+          });
+        }
+      }, [visibleGroups, isGoogleLoaded]);
+
+      // Google Map setup
+      useEffect(() => {
+        if (!isGoogleLoaded || !googleMapRef.current) return;
+
+        const center = { lat: 13.7440, lng: 100.5390 };
+        const map = new window.google.maps.Map(googleMapRef.current, {
+          center: center,
+          zoom: 14,
+          scrollwheel: false
+        });
+        googleMapInstanceRef.current = map
+
+        plotGoogleMarkers(defaultPoints);
+        initAutocomplete(map);
+
+        return () => {
+          clearGoogleMarkers();
+          googleMapInstanceRef.current = null;
+        }
+      }, [isGoogleLoaded]);
+
+      // Sync visible Google markers
+      useEffect(() => {
+        if (isGoogleLoaded && googleMarkersRef.current) {
+          googleMarkersRef.current.forEach(m => {
+            const isVisible = visibleGroups[m.customGroup];
+            m.setMap(isVisible ? googleMapInstanceRef.current : null);
+          });
+        }
+      }, [visibleGroups, isGoogleLoaded]);
+
+      const clearGoogleMarkers = () => {
+        if (googleMarkersRef.current) {
+          googleMarkersRef.current.forEach(m => m.setMap(null));
+          googleMarkersRef.current = [];
+        }
+      };
+
+      const plotGoogleMarkers = (markersList) => {
+        clearGoogleMarkers();
+        if (!googleMapInstanceRef.current) return;
+
+        const bounds = new window.google.maps.LatLngBounds();
+
+        markersList.forEach(p => {
+          const position = { lat: p.lat, lng: p.lng };
+          
+          const marker = new window.google.maps.Marker({
+            position: position,
+            map: googleMapInstanceRef.current,
+            title: p.name,
+            icon: {
+              path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+              fillColor: colors[p.group],
+              fillOpacity: 1,
+              strokeColor: '#FFFFFF',
+              strokeWeight: 2,
+              scale: 1.3,
+              anchor: new window.google.maps.Point(12, 21)
+            }
+          });
+          marker.customGroup = p.group;
+
+          const infowindow = new window.google.maps.InfoWindow({
+            content: `
+              <div style="font-family:sans-serif;padding:2px;">
+                <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${p.name}</div>
+                <span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:6px;background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>
+                <div style="font-size:12px;color:#6b6f80;">${p.info}</div>
+              </div>
+            `
+          });
+
+          marker.addListener('click', () => {
+            infowindow.open(googleMapInstanceRef.current, marker);
+          });
+
+          googleMarkersRef.current.push(marker);
+          bounds.extend(position);
+        });
+
+        if (markersList.length > 0 && googleMapInstanceRef.current) {
+          googleMapInstanceRef.current.fitBounds(bounds);
+        }
+      };
+
+      const initAutocomplete = (map) => {
+        if (!autocompleteInputRef.current) return;
+        const autocomplete = new window.google.maps.places.Autocomplete(autocompleteInputRef.current, {
+          types: ['geocode', 'establishment'],
+          componentRestrictions: { country: 'th' }
+        });
+
+        autocomplete.addListener('place_changed', () => {
+          const place = autocomplete.getPlace();
+          if (!place.geometry || !place.geometry.location) return;
+
+          map.setCenter(place.geometry.location);
+          map.setZoom(15);
+
+          searchNearbyPOIs(place.geometry.location, map);
+        });
+      };
+
+      const searchNearbyPOIs = (location, map) => {
+        const service = new window.google.maps.places.PlacesService(map);
+
+        // Search Competitors
+        service.nearbySearch({
+          location: location,
+          radius: 800,
+          type: ['restaurant']
+        }, (results, status) => {
+          let comps = [];
+          if (status === window.google.maps.places.PlacesServiceStatus.OK && results) {
+            comps = results.slice(0, 10).map(item => ({
+              group: 'competitor',
+              name: item.name,
+              lat: item.geometry.location.lat(),
+              lng: item.geometry.location.lng(),
+              info: `คู่แข่งทางตรง — Rating: ${item.rating || 'N/A'} (${item.user_ratings_total || 0} รีวิว)`
+            }));
+          }
+
+          // Search hubs
+          service.nearbySearch({
+            location: location,
+            radius: 800,
+            type: ['subway_station', 'transit_station', 'school', 'shopping_mall']
+          }, (hubsResults, hubsStatus) => {
+            let hubs = [];
+            if (hubsStatus === window.google.maps.places.PlacesServiceStatus.OK && hubsResults) {
+              hubs = hubsResults.slice(0, 8).map(item => ({
+                group: 'high',
+                name: item.name,
+                lat: item.geometry.location.lat(),
+                lng: item.geometry.location.lng(),
+                info: `แหล่งทราฟฟิกใกล้เคียง — ${item.vicinity || ''}`
+              }));
+            }
+
+            const lat = location.lat();
+            const lng = location.lng();
+            const gapPoints = [
+              { group: 'gap', name: 'ช่องว่างการตลาด A', lat: lat + 0.002, lng: lng - 0.002, info: 'โซนความหนาแน่นสูงแต่ยังไม่มีร้านก๋วยเตี๋ยวเนื้อในระยะ 500 ม.' },
+              { group: 'recommend', name: 'จุดทำเลแนะนำเปิดร้าน', lat: lat + 0.001, lng: lng + 0.001, info: 'ทำเลคะแนนสูงสุดในบริเวณ — ใกล้ป้ายรถเมล์' }
+            ];
+
+            const combined = [...comps, ...hubs, ...gapPoints];
+            setLivePoints(combined);
+            setIsLiveSearch(true);
+            setNearbyCompetitorsCount(comps.length);
+            setNearbyPlacesCount(hubs.length);
+
+            plotGoogleMarkers(combined);
+          });
+        });
+      };
+
+      const toggleGroup = (group) => {
+        setVisibleGroups(prev => ({ ...prev, [group]: !prev[group] }));
+      };
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <div className="eyebrow">
+                <span className="swatch" style={{ background: 'var(--blue)' }}></span>Layer 01 · Area Analysis
+              </div>
+              <h1>Area Analysis</h1>
+              <div className="th-line">ดูว่าพื้นที่ใดมีลูกค้าเป้าหมายสูง</div>
+              <p className="sub">We score the selected zone across five variables, then map exactly where your target customers, competitors, and open opportunity sit.</p>
+              <div className="verdict">
+                <span className="dot"></span>ศักยภาพโซนนี้: สูง — Strong potential for a new shop
+              </div>
+            </div>
+
+            <div className="section">
+              <div className="section-head">
+                <h2>ตัวอย่างตัวแปร · Variables evaluated</h2>
+                <span className="hint">{isLiveSearch ? 'Live metrics loaded from Google Places' : 'Sample scoring shown — connect Google API to load live data'}</span>
+              </div>
+              <div className="var-grid">
+                <div className="var-card">
+                  <div className="icon" style={{ background: 'var(--blue-tint)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z" stroke="var(--blue)" strokeWidth="1.8" />
+                      <circle cx="12" cy="9" r="2.4" stroke="var(--blue)" strokeWidth="1.8" />
+                    </svg>
+                  </div>
+                  <h4>Population density</h4>
+                  <div className="val">{popDensityScore}<span style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>/100</span></div>
+                  {getLevelBadge(popDensityScore)}
+                  <div className="gauge"><span style={{ width: `${popDensityScore}%`, background: 'var(--blue)' }}></span></div>
+                  <p className="desc">{isLiveSearch ? `Calculated dynamically from ${nearbyPlacesCount} nearby hubs.` : 'Dense residential + office mix within 500m radius.'}</p>
+                </div>
+                <div className="var-card">
+                  <div className="icon" style={{ background: 'var(--green-tint)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5S7 5.6 7 7.5 9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="var(--green)" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <h4>Income</h4>
+                  <div className="val">65<span style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>/100</span></div>
+                  <span className="level level-medium">Medium</span>
+                  <div className="gauge"><span style={{ width: '65%', background: 'var(--green)' }}></span></div>
+                  <p className="desc">Mid-to-upper household income, price-tolerant.</p>
+                </div>
+                <div className="var-card">
+                  <div className="icon" style={{ background: 'var(--purple-tint)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M3 12l5-7 4 5 3-4 6 6" stroke="var(--purple)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      <circle cx="19" cy="6" r="1.6" fill="var(--purple)" />
+                    </svg>
+                  </div>
+                  <h4>Tourist volume</h4>
+                  <div className="val">{touristScore}<span style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>/100</span></div>
+                  {getLevelBadge(touristScore)}
+                  <div className="gauge"><span style={{ width: `${touristScore}%`, background: 'var(--purple)' }}></span></div>
+                  <p className="desc">{isLiveSearch ? `Scaled by ${nearbyCompetitorsCount} active food sites nearby.` : 'Some walk-through traffic, not a tourist hub.'}</p>
+                </div>
+                <div className="var-card">
+                  <div className="icon" style={{ background: 'var(--coral-tint)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <rect x="4" y="10" width="16" height="9" rx="1.5" stroke="var(--coral)" strokeWidth="1.8" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="var(--coral)" strokeWidth="1.8" />
+                    </svg>
+                  </div>
+                  <h4>Factory workers</h4>
+                  <div className="val">30<span style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>/100</span></div>
+                  <span className="level level-low">Low</span>
+                  <div className="gauge"><span style={{ width: '30%', background: 'var(--coral)' }}></span></div>
+                  <p className="desc">Few industrial sites nearby to drive lunch rush.</p>
+                </div>
+                <div className="var-card">
+                  <div className="icon" style={{ background: 'var(--gold-tint)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <rect x="4" y="4" width="7" height="7" rx="1.5" stroke="#a56a0a" strokeWidth="1.8" />
+                      <rect x="13" y="4" width="7" height="7" rx="1.5" stroke="#a56a0a" strokeWidth="1.8" />
+                      <rect x="4" y="13" width="7" height="7" rx="1.5" stroke="#a56a0a" strokeWidth="1.8" />
+                      <rect x="13" y="13" width="7" height="7" rx="1.5" stroke="#a56a0a" strokeWidth="1.8" />
+                    </svg>
+                  </div>
+                  <h4>Nearby places</h4>
+                  <div className="val">{nearbyPlacesScore}<span style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>/100</span></div>
+                  {getLevelBadge(nearbyPlacesScore)}
+                  <div className="gauge"><span style={{ width: `${nearbyPlacesScore}%`, background: '#a56a0a' }}></span></div>
+                  <p className="desc">{isLiveSearch ? `Identified ${nearbyPlacesCount} schools, malls, and stations nearby.` : 'Offices, a BTS station, and a school within reach.'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="section">
+              <div className="section-head">
+                <h2>แผนที่พื้นที่แบบโต้ตอบ · Interactive map</h2>
+                <span className="hint">Click a marker for details · click a legend chip to filter</span>
+              </div>
+
+              {googleApiKey && isGoogleLoaded && (
+                <div className="search-row" style={{ maxWidth: '100%', marginBottom: '22px' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+                    <path d="M21 21l-4.3-4.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    ref={autocompleteInputRef}
+                    type="text"
+                    placeholder="Search a district, street, or address in Thailand to pull live Google Map data..."
+                  />
+                </div>
+              )}
+
+              {!googleApiKey && (
+                <div className="tap-hint" style={{ marginBottom: '18px', color: 'var(--blue)' }}>
+                  Tip: Click the gear settings icon at the top right to paste a Google Maps API Key for live search and mapping!
+                </div>
+              )}
+
+              <div className="map-legend">
+                {Object.keys(visibleGroups).map(group => (
+                  <div
+                    key={group}
+                    className={`legend-chip ${!visibleGroups[group] ? 'is-off' : ''}`}
+                    onClick={() => toggleGroup(group)}
+                  >
+                    <span className="dot" style={{ background: colors[group] }}></span>
+                    {labels[group]}
+                  </div>
+                ))}
+              </div>
+
+              {isGoogleLoaded ? (
+                <div className="google-map-wrapper" ref={googleMapRef}></div>
+              ) : (
+                <div id="map" ref={mapRef}></div>
+              )}
+            </div>
+
+            <div className="section" style={{ borderBottom: 'none' }}>
+              <div className="section-head">
+                <h2>Topic summary</h2>
+                <span className="hint">Pulled from nearby review analytics — Layer 03</span>
+              </div>
+              <table className="topic-table">
+                <thead>
+                  <tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="name">Taste</td>
+                    <td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '40%' }}></span></div><span className="freq-pct">40%</span></div></td>
+                    <td><span className="sentiment-badge sent-positive">Positive</span></td>
+                  </tr>
+                  <tr>
+                    <td className="name">Parking</td>
+                    <td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '25%' }}></span></div><span className="freq-pct">25%</span></div></td>
+                    <td><span className="sentiment-badge sent-negative">Negative</span></td>
+                  </tr>
+                  <tr>
+                    <td className="name">Waiting time</td>
+                    <td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '20%' }}></span></div><span className="freq-pct">20%</span></div></td>
+                    <td><span className="sentiment-badge sent-negative">Negative</span></td>
+                  </tr>
+                  <tr>
+                    <td className="name">Price</td>
+                    <td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '15%' }}></span></div><span className="freq-pct">15%</span></div></td>
+                    <td><span className="sentiment-badge sent-mixed">Mixed</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 5. CompetitorIntelligence Component
+    // ==========================================
+    const INITIAL_COMPETITORS = [
+      { name: 'เจ๊หมวยเนื้อตุ๋น', rating: 4.6, reviews: 1200, popularity: 92, distance: 180 },
+      { name: 'ป้าแดงก๋วยเตี๋ยวเนื้อ', rating: 4.3, reviews: 850, popularity: 78, distance: 320 },
+      { name: 'บ้านเนื้อสด', rating: 4.0, reviews: 210, popularity: 55, distance: 410 },
+      { name: 'ก๋วยเตี๋ยวเนื้อลุงสมชาย', rating: 3.8, reviews: 95, popularity: 40, distance: 560 },
+      { name: 'เนื้อตุ๋นยกน้ำ (ร้านใหม่)', rating: 4.4, reviews: 60, popularity: 35, distance: 240 },
+      { name: 'เนื้อนุ่มริมทาง', rating: 4.1, reviews: 430, popularity: 60, distance: 490 }
+    ];
+
+    function calculateScore(rating, reviews, popularity) {
+      const r = rating / 5;
+      const rv = Math.min(reviews, 2000) / 2000;
+      const p = popularity / 100;
+      return r * rv * p * 100;
+    }
+
+    function CompetitorIntelligence({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const [rating, setRating] = useState(4.6);
+      const [reviews, setReviews] = useState(1200);
+      const [popularity, setPopularity] = useState(92);
+      const [sortKey, setSortKey] = useState('score');
+      const [sortDir, setSortDir] = useState(-1);
+
+      const liveScore = useMemo(() => {
+        return calculateScore(rating, reviews, popularity).toFixed(1);
+      }, [rating, reviews, popularity]);
+
+      const competitorsWithScores = useMemo(() => {
+        return INITIAL_COMPETITORS.map(c => ({
+          ...c,
+          score: calculateScore(c.rating, c.reviews, c.popularity)
+        }));
+      }, []);
+
+      const sortedCompetitors = useMemo(() => {
+        return [...competitorsWithScores].sort((a, b) => {
+          const valA = a[sortKey];
+          const valB = b[sortKey];
+          if (valA < valB) return -1 * sortDir;
+          if (valA > valB) return 1 * sortDir;
+          return 0;
+        });
+      }, [competitorsWithScores, sortKey, sortDir]);
+
+      const maxScore = useMemo(() => {
+        return Math.max(...competitorsWithScores.map(c => c.score));
+      }, [competitorsWithScores]);
+
+      const handleSort = (key) => {
+        if (sortKey === key) {
+          setSortDir(prev => prev * -1);
+        } else {
+          setSortKey(key);
+          setSortDir(-1);
+        }
+      };
+
+      const getSortArrow = (key) => {
+        if (sortKey !== key) return '↕';
+        return sortDir === -1 ? '↓' : '↑';
+      };
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <div className="eyebrow">
+                <span className="swatch" style={{ background: 'var(--coral)' }}></span>Layer 02 · Competitor Intelligence
+              </div>
+              <h1>Competitor Intelligence</h1>
+              <div className="th-line">คำนวณ Competition Score จาก Rating × Review Count × Popularity</div>
+              <p className="sub">Counting competitors isn't enough — a shop with 5 weak competitors nearby can be safer than one with a single dominant player. We score each competitor's strength, then roll it up into one index for the zone.</p>
+              <div className="verdict">
+                <span className="dot"></span>ระดับการแข่งขันโซนนี้: ปานกลาง — Moderate competition, one strong player nearby
+              </div>
+            </div>
+            <div className="section">
+              <div className="section-head">
+                <h2>Competition Score</h2>
+                <span className="hint">Per-competitor, multiplicative</span>
+              </div>
+              <p className="section-intro">Each competitor gets one score built by multiplying how good they are, how many people vouch for them, and how visible they are right now. A high score on all three compounds fast — that's the shop to watch.</p>
+              <div className="formula-strip">
+                <div className="fchip"><div className="fterm">Rating</div><span className="flabel">0–5 stars</span></div>
+                <span className="fop">×</span>
+                <div className="fchip"><div className="fterm">Review Count</div><span className="flabel">total reviews</span></div>
+                <span className="fop">×</span>
+                <div className="fchip"><div className="fterm">Popularity</div><span className="flabel">0–100 index</span></div>
+                <div className="fresult"><div className="fterm">{liveScore}</div><span className="flabel">Score</span></div>
+              </div>
+              <div className="calc-grid">
+                <div className="calc-card">
+                  <div className="row-top"><h4>Rating</h4><span className="live-val">{rating.toFixed(1)}</span></div>
+                  <input type="range" min="0" max="5" step="0.1" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} />
+                  <div className="range-labels"><span>0</span><span>5</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Review Count</h4><span className="live-val">{reviews.toLocaleString()}</span></div>
+                  <input type="range" min="0" max="2000" step="10" value={reviews} onChange={(e) => setReviews(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>2,000</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Popularity</h4><span className="live-val">{popularity}</span></div>
+                  <input type="range" min="0" max="100" step="1" value={popularity} onChange={(e) => setPopularity(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>100</span></div>
+                </div>
+              </div>
+            </div>
+            <div className="section">
+              <div className="section-head"><h2>Competitor Strength</h2><span className="hint">Zone-wide index</span></div>
+              <div className="strength-wrap">
+                <div className="gauge-ring">
+                  <svg width="200" height="200" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" strokeWidth="16" />
+                    <circle cx="100" cy="100" r="86" fill="none" stroke="var(--coral)" strokeWidth="16" strokeDasharray="540.4" strokeDashoffset="216" strokeLinecap="round" />
+                  </svg>
+                  <div className="gauge-center">
+                    <div className="num">60</div>
+                    <div className="lbl">Strength Index<br />/ 100</div>
+                  </div>
+                </div>
+                <div className="strength-bars">
+                  <div className="strength-bar-row">
+                    <span className="lbl">Number of competitors</span>
+                    <div className="track"><span style={{ width: '60%', background: 'var(--coral)' }}></span></div>
+                    <span className="pct">60</span>
+                  </div>
+                  <div className="strength-bar-row">
+                    <span className="lbl">Rating (avg)</span>
+                    <div className="track"><span style={{ width: '82%', background: 'var(--blue)' }}></span></div>
+                    <span className="pct">82</span>
+                  </div>
+                  <div className="strength-bar-row">
+                    <span className="lbl">Review count (avg)</span>
+                    <div className="track"><span style={{ width: '49%', background: 'var(--purple)' }}></span></div>
+                    <span className="pct">49</span>
+                  </div>
+                  <div className="strength-bar-row">
+                    <span className="lbl">Popularity (avg)</span>
+                    <div className="track"><span style={{ width: '50%', background: 'var(--gold)' }}></span></div>
+                    <span className="pct">50</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="section" style={{ borderBottom: 'none' }}>
+              <div className="section-head"><h2>Competitors in range</h2><span className="hint">Click a column to sort</span></div>
+              <table className="comp-table">
+                <thead>
+                  <tr>
+                    <th onClick={() => handleSort('name')} className={sortKey === 'name' ? 'sorted' : ''}>Name <span className="arrow">{getSortArrow('name')}</span></th>
+                    <th onClick={() => handleSort('rating')} className={sortKey === 'rating' ? 'sorted' : ''}>Rating <span className="arrow">{getSortArrow('rating')}</span></th>
+                    <th onClick={() => handleSort('reviews')} className={sortKey === 'reviews' ? 'sorted' : ''}>Reviews <span className="arrow">{getSortArrow('reviews')}</span></th>
+                    <th onClick={() => handleSort('popularity')} className={sortKey === 'popularity' ? 'sorted' : ''}>Popularity <span className="arrow">{getSortArrow('popularity')}</span></th>
+                    <th onClick={() => handleSort('distance')} className={sortKey === 'distance' ? 'sorted' : ''}>Distance <span className="arrow">{getSortArrow('distance')}</span></th>
+                    <th onClick={() => handleSort('score')} className={sortKey === 'score' ? 'sorted' : ''}>Score <span className="arrow">{getSortArrow('score')}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedCompetitors.map((c, i) => {
+                    const isTop = i === 0 && sortKey === 'score' && sortDir === -1;
+                    return (
+                      <tr key={c.name} className={isTop ? 'top-row' : ''}>
+                        <td className="name">{isTop && <span className="rank">1</span>}{c.name}</td>
+                        <td>{c.rating.toFixed(1)} ★</td>
+                        <td>{c.reviews.toLocaleString()}</td>
+                        <td>{c.popularity}</td>
+                        <td>{c.distance} m</td>
+                        <td>
+                          <div className="score-bar-wrap">
+                            <div className="score-bar"><span style={{ width: `${((c.score / maxScore) * 100).toFixed(0)}%` }}></span></div>
+                            <span className="score-val">{c.score.toFixed(1)}</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 6. ReviewAnalytics Component
+    // ==========================================
+    const PIPELINE_STEPS = [
+      { stage: 1, name: 'Reviews' },
+      { stage: 2, name: 'Text Cleaning' },
+      { stage: 3, name: 'Topic Classification' },
+      { stage: 4, name: 'Sentiment Analysis' },
+      { stage: 5, name: 'Frequency Analysis' }
+    ];
+
+    function ReviewAnalytics({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const [activeStage, setActiveStage] = useState(1);
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <div className="eyebrow">
+                <span className="swatch" style={{ background: 'var(--navy)' }}></span>Layer 03 · Review Analytics
+              </div>
+              <h1>Review Analytics (NLP)</h1>
+              <div className="th-line">Topic Modeling + Sentiment → แปลงคำรีวิวเป็น Business Action</div>
+              <p className="sub">วิเคราะห์ข้อความรีวิวด้วย NLP — every review gets broken down, tagged, and scored, so the loudest complaint and the loudest compliment both surface in numbers you can act on.</p>
+              <div className="verdict">
+                <span className="dot"></span>เสียงลูกค้าเด่นชัดที่สุด: ที่จอดรถ — Parking is the #1 recurring complaint
+              </div>
+            </div>
+            <div className="section">
+              <div className="section-head"><h2>How a review becomes an insight</h2><span className="hint">Click a stage to see it happen</span></div>
+              <div className="pipeline">
+                {PIPELINE_STEPS.map((s, idx) => (
+                  <React.Fragment key={s.stage}>
+                    <div className={`pipe-step ${activeStage === s.stage ? 'is-active' : ''}`} onClick={() => setActiveStage(s.stage)}>
+                      <span className="idx">{s.stage}</span>{s.name}
+                    </div>
+                    {idx < PIPELINE_STEPS.length - 1 && <span className="pipe-arrow">→</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+              <div className="demo-panel">
+                {activeStage === 1 && (
+                  <div>
+                    <div className="demo-label">Stage 1 · Raw review</div>
+                    <div className="raw-review">"ร้านอร่อยมาก น้ำซุปกลมกล่อม แต่ที่จอดรถน้อยมาก รอคิวนานเกินไป"</div>
+                  </div>
+                )}
+                {activeStage === 2 && (
+                  <div>
+                    <div className="demo-label">Stage 2 · Cleaned tokens (stopwords removed)</div>
+                    <div className="token-row">
+                      <span className="token">อร่อยมาก</span><span className="token">น้ำซุป</span><span className="token">กลมกล่อม</span>
+                      <span className="token stop">แต่</span><span className="token">ที่จอดรถ</span><span className="token">น้อยมาก</span>
+                      <span className="token">รอคิว</span><span className="token">นานเกินไป</span>
+                    </div>
+                  </div>
+                )}
+                {activeStage === 3 && (
+                  <div>
+                    <div className="demo-label">Stage 3 · Tokens grouped into topics</div>
+                    <div className="topic-row">
+                      <span className="topic-chip" style={{ background: 'var(--green-tint)', color: 'var(--green)' }}>Taste <span className="words">อร่อยมาก, น้ำซุป, กลมกล่อม</span></span>
+                      <span className="topic-chip" style={{ background: 'var(--coral-tint)', color: 'var(--coral)' }}>Parking <span className="words">ที่จอดรถ, น้อยมาก</span></span>
+                      <span className="topic-chip" style={{ background: 'var(--gold-tint)', color: '#a56a0a' }}>Waiting time <span className="words">รอคิว, นานเกินไป</span></span>
+                    </div>
+                  </div>
+                )}
+                {activeStage === 4 && (
+                  <div>
+                    <div className="demo-label">Stage 4 · Sentiment scored per topic</div>
+                    <div className="sent-row">
+                      <div className="sent-item"><span className="topic-name">Taste</span><span className="sentiment-badge sent-positive">Positive</span></div>
+                      <div className="sent-item"><span className="topic-name">Parking</span><span className="sentiment-badge sent-negative">Negative</span></div>
+                      <div className="sent-item"><span className="topic-name">Waiting time</span><span className="sentiment-badge sent-negative">Negative</span></div>
+                    </div>
+                  </div>
+                )}
+                {activeStage === 5 && (
+                  <div>
+                    <div className="demo-label">Stage 5 · Aggregated across all reviews in the zone</div>
+                    <table className="topic-table">
+                      <thead><tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr></thead>
+                      <tbody>
+                        <tr><td>Taste</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '40%' }}></span></div><span className="freq-pct">40%</span></div></td><td><span className="sentiment-badge sent-positive">Positive</span></td></tr>
+                        <tr><td>Parking</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '25%' }}></span></div><span className="freq-pct">25%</span></div></td><td><span className="sentiment-badge sent-negative">Negative</span></td></tr>
+                        <tr><td>Waiting time</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '20%' }}></span></div><span className="freq-pct">20%</span></div></td><td><span className="sentiment-badge sent-negative">Negative</span></td></tr>
+                        <tr><td>Price</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '15%' }}></span></div><span className="freq-pct">15%</span></div></td><td><span className="sentiment-badge sent-mixed">Mixed</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="section" style={{ borderBottom: 'none' }}>
+              <div className="section-head"><h2>ตัวอย่างผลลัพธ์ · Example results</h2></div>
+              <div className="insight-grid">
+                <div className="insight-card ic-negative">
+                  <div className="icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="9" width="18" height="10" rx="2" stroke="var(--coral)" strokeWidth="1.8"/><path d="M6 9V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2" stroke="var(--coral)" strokeWidth="1.8"/><path d="M8 14h.01M16 14h.01" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round"/></svg>
+                  </div>
+                  <div className="quote">ลูกค้าบ่นเรื่องที่จอดรถมากที่สุด</div>
+                  <div className="gloss">Parking is the #1 recurring complaint</div>
+                  <div className="action-label">Business action</div>
+                  <div className="action">Arrange overflow parking with a neighboring lot, or offer valet during peak hours.</div>
+                </div>
+                <div className="insight-card ic-positive">
+                  <div className="icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 11h16a1 1 0 0 1 1 1c0 5-4 8-9 8s-9-3-9-8a1 1 0 0 1 1-1Z" stroke="var(--green)" strokeWidth="1.8" strokeLinejoin="round"/><path d="M7 11c0-3 2-6 5-6s5 3 5 6" stroke="var(--green)" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  </div>
+                  <div className="quote">ลูกค้าชอบรสชาติน้ำซุป</div>
+                  <div className="gloss">The soup broth is the most-praised item</div>
+                  <div className="action-label">Business action</div>
+                  <div className="action">Make the broth the hero of your menu and marketing — it's already winning.</div>
+                </div>
+                <div className="insight-card ic-negative">
+                  <div className="icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--coral)" strokeWidth="1.8"/><path d="M12 7v5l3.5 2" stroke="var(--coral)" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  </div>
+                  <div className="quote">ลูกค้ารู้สึกว่ารอนาน</div>
+                  <div className="gloss">Wait time feels too long, especially at peak</div>
+                  <div className="action-label">Business action</div>
+                  <div className="action">Add a second cashier or order kiosk during lunch rush to cut queue time.</div>
+                </div>
+                <div className="insight-card ic-mixed">
+                  <div className="icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#a56a0a" strokeWidth="1.8"/><path d="M9 12h6M12 9v6" stroke="#a56a0a" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  </div>
+                  <div className="quote">ลูกค้าให้ความสำคัญกับความคุ้มค่า</div>
+                  <div className="gloss">Value-for-money matters more than low price alone</div>
+                  <div className="action-label">Business action</div>
+                  <div className="action">Keep portions generous and visible — lead with value in menu design, not discounts.</div>
+                </div>
+              </div>
+              <div className="closing-banner">
+                NLP สามารถใช้จัดกลุ่มหัวข้อ วิเคราะห์ sentiment และเปลี่ยนข้อความรีวิวให้เป็น business insight ได้ — turning thousands of scattered review sentences into four clear, actionable priorities for this location.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 7. PredictiveAnalytics Component
+    // ==========================================
+    const PERIODS = {
+      week: { mult: 1, label: 'week', labelTh: 'สัปดาห์', hint: 'weekly', unit: '(weekly)' },
+      month: { mult: 4.345, label: 'month', labelTh: 'เดือน', hint: 'monthly', unit: '(monthly)' },
+      year: { mult: 52, label: 'year', labelTh: 'ปี', hint: 'yearly', unit: '(yearly)' }
+    };
+    const INITIAL_ZONES = [
+      { name: 'สยาม–ราชเทวี', sales: 33790, compStrength: 45 },
+      { name: 'อโศก', sales: 29900, compStrength: 55 },
+      { name: 'ประตูน้ำ', sales: 28400, compStrength: 50 },
+      { name: 'ทองหล่อ', sales: 19600, compStrength: 85 },
+      { name: 'อารีย์เหนือ', sales: 26300, compStrength: 35 },
+      { name: 'สาทรใต้', sales: 22100, compStrength: 40 }
+    ];
+
+    function PredictiveAnalytics({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const [period, setPagePeriod] = useState('week');
+      const [popDens, setPopDens] = useState(82);
+      const [income, setIncome] = useState(65);
+      const [compStr, setCompStr] = useState(60);
+      const [sent, setSent] = useState(40);
+      const [tooltip, setTooltip] = useState({ text: '', x: 0, y: 0, visible: false });
+
+      const currentPeriodInfo = PERIODS[period];
+      const currentMult = currentPeriodInfo.mult;
+
+      const liveForecast = useMemo(() => {
+        const weekly = predictSalesWeekly(popDens, income, compStr, sent);
+        return formatBaht(weekly * currentMult);
+      }, [popDens, income, compStr, sent, currentMult]);
+
+      const maxBaseSales = useMemo(() => {
+        return Math.max(...INITIAL_ZONES.map(z => z.sales));
+      }, []);
+
+      const barChartDetails = useMemo(() => {
+        const W = 700, H = 260, padL = 46, padB = 40, padT = 10, padR = 10;
+        const chartW = W - padL - padR, chartH = H - padT - padB;
+        const maxVal = maxBaseSales * currentMult * 1.1;
+        const gap = chartW / INITIAL_ZONES.length;
+        const barW = gap * 0.55;
+
+        return INITIAL_ZONES.map((z, i) => {
+          const val = z.sales * currentMult;
+          const barH = (val / maxVal) * chartH;
+          const x = padL + gap * i + (gap - barW) / 2;
+          const y = H - padB - barH;
+
+          return { name: z.name, val, x, y, width: barW, height: barH, isFirst: i === 0 };
+        });
+      }, [currentMult, maxBaseSales]);
+
+      const matrixCells = useMemo(() => {
+        const cells = [];
+        for (let r = 0; r < 4; r++) {
+          const salesRowBand = 3 - r;
+          const rowCells = [];
+          for (let c = 0; c < 4; c++) {
+            rowCells.push({
+              salesBand: salesRowBand,
+              compBand: c,
+              bg: getDesirabilityColor(salesRowBand, c),
+              zones: INITIAL_ZONES.filter(z => {
+                const sb = Math.min(3, Math.floor((z.sales / maxBaseSales) / 0.25));
+                const cb = Math.min(3, Math.floor(z.compStrength / 25));
+                return sb === salesRowBand && cb === c;
+              })
+            });
+          }
+          cells.push(rowCells);
+        }
+        return cells;
+      }, [maxBaseSales]);
+
+      const handleMouseMove = (e, text) => {
+        const rect = e.currentTarget.closest('.card').getBoundingClientRect();
+        setTooltip({ text, x: e.clientX - rect.left, y: e.clientY - rect.top, visible: true });
+      };
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <div className="eyebrow">
+                <span className="swatch" style={{ background: 'var(--purple)' }}></span>Layer 04 · Predictive Analytics
+              </div>
+              <h1>Predictive Analytics</h1>
+              <div className="th-line">Regression จากหลายปัจจัย → Predicted Sales</div>
+              <p className="sub">Every layer so far feeds into one number: how much this shop could realistically sell per week. Move the factors below and watch the forecast respond.</p>
+              <div className="verdict">
+                <span className="dot"></span>ยอดขายคาดการณ์สูงสุด: สยาม–ราชเทวี ~{formatBaht(INITIAL_ZONES[0].sales * currentMult)}/{currentPeriodInfo.labelTh}
+              </div>
+              <div className="period-toggle">
+                {Object.keys(PERIODS).map(k => (
+                  <button key={k} className={`period-btn ${period === k ? 'is-active' : ''}`} onClick={() => setPagePeriod(k)}>
+                    {k.charAt(0).toUpperCase() + k.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="section">
+              <div className="section-head"><h2>Predicted Sales calculator</h2></div>
+              <div className="formula-strip">
+                <div className="fchip">Population density</div><span className="fop">+</span>
+                <div className="fchip">Income</div><span className="fop">+</span>
+                <div className="fchip">Competitor Strength⁻</div><span className="fop">+</span>
+                <div className="fchip">Positive Sentiment</div><span className="farrow">→</span>
+                <div className="fresult bg-purple">
+                  <span className="flabel">Predicted Sales / {currentPeriodInfo.label}</span>
+                  <div className="fterm">{liveForecast}</div>
+                </div>
+              </div>
+              <div className="calc-grid">
+                <div className="calc-card">
+                  <div className="row-top"><h4>Population density</h4><span className="live-val text-purple">{popDens}</span></div>
+                  <input type="range" className="accent-purple" min="0" max="100" value={popDens} onChange={(e) => setPopDens(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>100</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Income</h4><span className="live-val text-purple">{income}</span></div>
+                  <input type="range" className="accent-purple" min="0" max="100" value={income} onChange={(e) => setIncome(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>100</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Competitor Strength</h4><span className="live-val text-purple">{compStr}</span></div>
+                  <input type="range" className="accent-purple" min="0" max="100" value={compStr} onChange={(e) => setCompStr(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>100</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Positive Sentiment %</h4><span className="live-val text-purple">{sent}</span></div>
+                  <input type="range" className="accent-purple" min="0" max="100" value={sent} onChange={(e) => setSent(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>0</span><span>100</span></div>
+                </div>
+              </div>
+            </div>
+            <div className="section" style={{ borderBottom: 'none' }}>
+              <div className="section-head"><h2>Forecast, three ways</h2></div>
+              <div className="chart-card">
+                <div className="chart-title">Bar — Predicted sales by zone <span className="unit-tag">{currentPeriodInfo.unit}</span></div>
+                <svg className="chart" viewBox="0 0 700 260">
+                  <line x1="46" y1="220" x2="690" y2="220" stroke="var(--line)" strokeWidth="1" />
+                  {barChartDetails.map(bar => (
+                    <g key={bar.name}>
+                      <rect
+                        className="bar-rect" x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="8"
+                        fill={bar.isFirst ? 'var(--purple-dark)' : 'var(--purple)'}
+                        onMouseMove={(e) => handleMouseMove(e, `${bar.name}: ${formatBaht(bar.val)}/${currentPeriodInfo.label}`)}
+                        onMouseLeave={() => setTooltip(prev => ({ ...prev, visible: false }))}
+                      />
+                      <text className="axis-label" x={bar.x + bar.width / 2} y="238" textAnchor="middle">{bar.name}</text>
+                      <text className="axis-label" x={bar.x + bar.width / 2} y={bar.y - 8} textAnchor="middle" fill="var(--ink)" fontWeight="700">{formatCompact(bar.val)}</text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+              <div className="chart-card">
+                <div className="chart-title">4×4 Matrix — Competitor Strength vs Predicted Sales <span className="unit-tag">{currentPeriodInfo.unit}</span></div>
+                <div className="matrix-wrap">
+                  <div className="matrix-ylabel">Predicted Sales →</div>
+                  <div className="matrix-rows">
+                    <div className="matrix-row-label">Very High</div><div className="matrix-row-label">High</div>
+                    <div className="matrix-row-label">Medium</div><div className="matrix-row-label">Low</div>
+                  </div>
+                  <div className="matrix-grid">
+                    {matrixCells.flat().map((cell, idx) => (
+                      <div key={idx} className="matrix-cell" style={{ background: cell.bg, gridRow: 4 - cell.salesBand, gridColumn: cell.compBand + 1 }}>
+                        {cell.zones.map(z => (
+                          <div
+                            key={z.name} className="zone-chip"
+                            onMouseMove={(e) => handleMouseMove(e, `${z.name}: strength ${z.compStrength}, ${formatBaht(z.sales * currentMult)}/${currentPeriodInfo.label}`)}
+                            onMouseLeave={() => setTooltip(prev => ({ ...prev, visible: false }))}
+                          >
+                            <span className="zc-name">{z.name}</span>
+                            <span className="zc-val">{formatBaht(z.sales * currentMult)}/{currentPeriodInfo.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="matrix-xlabels"><span>Low</span><span>Medium</span><span>High</span><span>Very High</span></div>
+              </div>
+            </div>
+          </div>
+          <div className={`chart-tooltip ${tooltip.visible ? 'is-visible' : ''}`} style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}>{tooltip.text}</div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 8. Feasibility Component
+    // ==========================================
+    const PIPELINE_STAGES = [
+      { stage: 1, name: 'Revenue' },
+      { stage: 2, name: 'Cost' },
+      { stage: 3, name: 'Profit' },
+      { stage: 4, name: 'ROI' },
+      { stage: 5, name: 'Payback' },
+      { stage: 6, name: 'Sensitivity' }
+    ];
+
+    function Feasibility({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const [revenue, setRevenue] = useState(146832);
+      const [fixed, setFixed] = useState(45000);
+      const [varPct, setVarPct] = useState(35);
+      const [invest, setInvest] = useState(350000);
+      const [price, setPrice] = useState(60);
+      const [activeStage, setActiveStage] = useState(1);
+
+      const finData = useMemo(() => {
+        const variableCost = revenue * (varPct / 100);
+        const totalCost = fixed + variableCost;
+        const profit = revenue - totalCost;
+        const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+        const roiAnnual = invest > 0 ? ((profit * 12) / invest) * 100 : 0;
+        const paybackMonths = profit > 0 ? invest / profit : Infinity;
+
+        let verdictText = '';
+        if (profit < 0) verdictText = 'ขาดทุน — Not viable at these numbers';
+        else if (roiAnnual >= 60) verdictText = 'คุ้มค่าการลงทุน — Profitable from month one';
+        else if (roiAnnual >= 20) verdictText = 'คุ้มค่าปานกลาง — Moderately worth it';
+        else verdictText = 'ผลตอบแทนต่ำ — Thin margins, proceed with caution';
+
+        return { variableCost, totalCost, profit, margin, roiAnnual, paybackMonths, verdictText };
+      }, [revenue, fixed, varPct, invest]);
+
+      const costBarDetails = useMemo(() => {
+        const total = finData.totalCost || 1;
+        const fixedPct = (fixed / total) * 100;
+        return { fixedPct, varPctDisplay: 100 - fixedPct };
+      }, [fixed, finData.totalCost]);
+
+      const profitBridgeDetails = useMemo(() => {
+        const maxBar = Math.max(revenue, finData.totalCost, Math.abs(finData.profit)) || 1;
+        return {
+          revHeight: (revenue / maxBar) * 100,
+          costHeight: (finData.totalCost / maxBar) * 100,
+          profitHeight: (Math.abs(finData.profit) / maxBar) * 100
+        };
+      }, [revenue, finData]);
+
+      const roiRingDetails = useMemo(() => {
+        const roiClamped = Math.max(0, Math.min(200, finData.roiAnnual));
+        const offset = 452.4 * (1 - roiClamped / 200);
+        let rating = '', desc = '';
+        if (finData.roiAnnual < 0) { rating = 'Negative ROI'; desc = 'Losing money — revisit cost or pricing.'; }
+        else if (finData.roiAnnual < 20) { rating = 'Weak ROI'; desc = 'Below typical small-business hurdle rates.'; }
+        else if (finData.roiAnnual < 60) { rating = 'Moderate ROI'; desc = 'A reasonable return for food business.'; }
+        else { rating = 'Strong ROI'; desc = 'Annual profit clears the initial investment comfortably.'; }
+        return { offset, rating, desc };
+      }, [finData.roiAnnual]);
+
+      const paybackTimelinePct = useMemo(() => {
+        return isFinite(finData.paybackMonths) ? Math.min(100, (finData.paybackMonths / 36) * 100) : 100;
+      }, [finData.paybackMonths]);
+
+      const sensitivityScenarios = useMemo(() => {
+        const list = [-0.20, -0.10, 0, 0.10, 0.20].map(pctChange => {
+          const rev = revenue * (1 + pctChange);
+          const cost = fixed + rev * (varPct / 100);
+          return { pctChange, profit: rev - cost };
+        });
+        const maxAbs = Math.max(...list.map(s => Math.abs(s.profit)), 1);
+        return list.map(s => ({ ...s, widthPct: (Math.abs(s.profit) / maxAbs) * 48 }));
+      }, [revenue, fixed, varPct]);
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <div className="eyebrow"><span className="swatch" style={{ background: 'var(--green)' }}></span>Layer 05 · Feasibility</div>
+              <h1>Feasibility</h1>
+              <div className="th-line">Revenue → Cost → Profit → ROI → Payback → Sensitivity</div>
+              <div className="verdict"><span className="dot"></span>{finData.verdictText}</div>
+            </div>
+            <div className="section">
+              <div className="kpi-strip">
+                <div className={`kpi-card ${finData.profit < 0 ? 'is-warn' : ''}`}>
+                  <div className="klabel">Monthly Profit</div><div className="kval">{formatBaht(finData.profit)}</div><div className="ksub">{finData.margin.toFixed(1)}% margin</div>
+                </div>
+                <div className={`kpi-card ${finData.roiAnnual < 0 ? 'is-warn' : ''}`}>
+                  <div className="klabel">Annual ROI</div><div className="kval">{finData.roiAnnual.toFixed(1)}%</div><div className="ksub">On investment</div>
+                </div>
+                <div className={`kpi-card ${!isFinite(finData.paybackMonths) || finData.paybackMonths > 36 ? 'is-warn' : ''}`}>
+                  <div className="klabel">Payback Period</div><div className="kval">{isFinite(finData.paybackMonths) ? finData.paybackMonths.toFixed(1) + ' mo' : 'Never'}</div>
+                </div>
+              </div>
+              <div className="calc-grid">
+                <div className="calc-card">
+                  <div className="row-top"><h4>Expected Revenue / month</h4><span className="live-val text-green">{formatBaht(revenue)}</span></div>
+                  <input type="range" className="accent-green" min="50000" max="300000" step="1000" value={revenue} onChange={(e) => setRevenue(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>฿50k</span><span>฿300k</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Fixed Cost / month</h4><span className="live-val text-green">{formatBaht(fixed)}</span></div>
+                  <input type="range" className="accent-green" min="10000" max="150000" step="1000" value={fixed} onChange={(e) => setFixed(parseInt(e.target.value, 10))} />
+                  <div className="range-labels"><span>฿10k</span><span>฿150k</span></div>
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Variable Cost %</h4><span className="live-val text-green">{varPct}%</span></div>
+                  <input type="range" className="accent-green" min="10" max="70" step="1" value={varPct} onChange={(e) => setVarPct(parseInt(e.target.value, 10))} />
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Investment</h4><span className="live-val text-green">{formatBaht(invest)}</span></div>
+                  <input type="range" className="accent-green" min="100000" max="1500000" step="10000" value={invest} onChange={(e) => setInvest(parseInt(e.target.value, 10))} />
+                </div>
+                <div className="calc-card">
+                  <div className="row-top"><h4>Bowl price</h4><span className="live-val text-green">{formatBaht(price)}</span></div>
+                  <input type="range" className="accent-green" min="30" max="150" step="5" value={price} onChange={(e) => setPrice(parseInt(e.target.value, 10))} />
+                </div>
+              </div>
+            </div>
+            <div className="section" style={{ borderBottom: 'none' }}>
+              <div className="section-head"><h2>From revenue to a go/no-go</h2></div>
+              <div className="pipeline">
+                {PIPELINE_STAGES.map((s, idx) => (
+                  <React.Fragment key={s.stage}>
+                    <div className={`pipe-step ${activeStage === s.stage ? 'is-active bg-green' : ''} hover-green`} onClick={() => setActiveStage(s.stage)}>
+                      <span className="idx">{s.stage}</span>{s.name}
+                    </div>
+                    {idx < PIPELINE_STAGES.length - 1 && <span className="pipe-arrow">→</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+              <div className="demo-panel">
+                {activeStage === 1 && (
+                  <div>
+                    <div className="demo-label">Stage 1 · Expected Revenue</div><div className="big-metric">{formatBaht(revenue)} / month</div>
+                    <div className="scale-bar"><span style={{ width: `${Math.min(100, (revenue / 300000) * 100)}%` }}></span></div>
+                  </div>
+                )}
+                {activeStage === 2 && (
+                  <div>
+                    <div className="demo-label">Stage 2 · Cost breakdown</div>
+                    <div className="stack-bar">
+                      <div className="seg" style={{ width: `${costBarDetails.fixedPct}%`, background: 'var(--gold)' }}>{Math.round(costBarDetails.fixedPct)}%</div>
+                      <div className="seg" style={{ width: `${costBarDetails.varPctDisplay}%`, background: 'var(--coral)' }}>{Math.round(costBarDetails.varPctDisplay)}%</div>
+                    </div>
+                  </div>
+                )}
+                {activeStage === 3 && (
+                  <div className="bridge-row">
+                    <div className="bridge-col"><div className="b-val">{formatBaht(revenue)}</div><div className="bar" style={{ background: 'var(--green)', height: `${profitBridgeDetails.revHeight}%` }}></div><div className="b-lbl">Revenue</div></div>
+                    <div className="bridge-col"><div className="b-val">{formatBaht(finData.totalCost)}</div><div className="bar" style={{ background: 'var(--coral)', height: `${profitBridgeDetails.costHeight}%` }}></div><div className="b-lbl">Cost</div></div>
+                    <div className="bridge-col"><div className="b-val">{formatBaht(finData.profit)}</div><div className="bar" style={{ background: finData.profit >= 0 ? 'var(--green-dark)' : 'var(--coral)', height: `${profitBridgeDetails.profitHeight}%` }}></div><div className="b-lbl">Profit</div></div>
+                  </div>
+                )}
+                {activeStage === 4 && (
+                  <div className="roi-wrap">
+                    <div className="roi-ring">
+                      <svg width="170" height="170" viewBox="0 0 170 170">
+                        <circle cx="85" cy="85" r="72" fill="none" stroke="var(--line)" strokeWidth="14" />
+                        <circle cx="85" cy="85" r="72" fill="none" stroke={finData.roiAnnual < 0 ? 'var(--coral)' : 'var(--green)'} strokeWidth="14" strokeDasharray="452.4" strokeDashoffset={roiRingDetails.offset} strokeLinecap="round" />
+                      </svg>
+                      <div className="roi-center"><div className="num">{finData.roiAnnual.toFixed(0)}%</div></div>
+                    </div>
+                    <div><div className="roi-rating">{roiRingDetails.rating}</div><div className="roi-desc">{roiRingDetails.desc}</div></div>
+                  </div>
+                )}
+                {activeStage === 5 && (
+                  <div>
+                    <div className="demo-label">Stage 5 · Payback</div>
+                    <div className="timeline-track">
+                      <div className="timeline-fill" style={{ width: `${paybackTimelinePct}%`, background: isFinite(finData.paybackMonths) && finData.paybackMonths <= 24 ? 'var(--green)' : 'var(--coral)' }}></div>
+                      <div className="timeline-marker" style={{ left: `${paybackTimelinePct}%` }}>{isFinite(finData.paybackMonths) ? finData.paybackMonths.toFixed(1) + ' mo' : '36+ mo'}<div className="flag"></div></div>
+                    </div>
+                  </div>
+                )}
+                {activeStage === 6 && (
+                  <div className="tornado">
+                    {sensitivityScenarios.map(s => (
+                      <div key={s.pctChange} className="tornado-row">
+                        <div className="t-label">{s.pctChange === 0 ? 'Base' : (s.pctChange > 0 ? '+' : '') + Math.round(s.pctChange * 100) + '%'}</div>
+                        <div className="tornado-track">
+                          <div className="zero-line"></div>
+                          <div className="tornado-bar" style={{ width: `${s.widthPct}%`, background: s.profit >= 0 ? 'var(--green)' : 'var(--coral)', left: s.profit >= 0 ? '50%' : 'auto', right: s.profit < 0 ? '50%' : 'auto' }}></div>
+                        </div>
+                        <div className={`t-val ${s.profit >= 0 ? 'is-pos' : 'is-neg'}`}>{formatBaht(s.profit)}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 9. DecisionSupport Component
+    // ==========================================
+    const SYNTH_LAYERS = [
+      { id: '1', key: 'area-analysis', title: 'Area Analysis', desc: 'Dense, high foot traffic', bg: '#E8ECFF', textColor: 'var(--blue)' },
+      { id: '2', key: 'competitor-intelligence', title: 'Competitor Intel', desc: 'Moderate, no dominant player', bg: '#FFE8E2', textColor: 'var(--coral)' },
+      { id: '3', key: 'review-analytics', title: 'Review Analytics', desc: 'Parking & wait time hurt most', bg: '#ECECF5', textColor: 'var(--navy)' },
+      { id: '4', key: 'predictive-analytics', title: 'Predictive', desc: 'Top forecast in this zone', bg: '#ECE9FC', textColor: 'var(--purple)' },
+      { id: '5', key: 'feasibility', title: 'Feasibility', desc: 'Strong ROI, fast payback', bg: '#E1F5EC', textColor: 'var(--green-dark)' }
+    ];
+
+    function DecisionSupport({ onNavigate, googleApiKey, onApiKeyChange }) {
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="thesis">
+              <div className="eyebrow"><span className="swatch"></span>Layer 06 · Decision Support</div>
+              <h1>ไม่ใช่ <s>"เปิดที่ไหน"</s> แต่เป็น <span className="emph">"เปิดแบบไหน"</span></h1>
+            </div>
+            <div className="hero">
+              <div className="stamp"><div className="s-top">RECOMMENDED</div><div className="s-num">87/100</div></div>
+              <div className="h-label">Final Recommendation</div>
+              <h2>Counter Take-Away เปิดที่ สยาม–ราชเทวี</h2>
+              <div className="h-sub">Small footprint. Delivery-forward. Mobile pre-order. Built to dodge zone constraints while keeping fixed cost low.</div>
+              <div className="hero-stats">
+                <div className="hstat"><div className="hs-label">Sales</div><div className="hs-val">฿146,832/mo</div></div>
+                <div className="hstat"><div className="hs-label">ROI</div><div className="hs-val">164%</div></div>
+                <div className="hstat"><div className="hs-label">Payback</div><div className="hs-val">7.3 mo</div></div>
+              </div>
+            </div>
+            <div className="synth">
+              <div className="synth-grid">
+                {SYNTH_LAYERS.map(l => (
+                  <a key={l.id} href={`#${l.key}`} className="synth-chip" style={{ background: l.bg }} onClick={(e) => { e.preventDefault(); onNavigate(l.key); }}>
+                    <div className="sc-num" style={{ color: l.textColor }}>0{l.id}</div>
+                    <div className="sc-title">{l.title}</div>
+                    <div className="sc-note">{l.desc}</div>
+                  </a>
+                ))}
+                <div className="synth-chip current" style={{ background: 'var(--gold-tint)' }}>
+                  <div className="sc-num" style={{ color: 'var(--gold-dark)' }}>06</div><div className="sc-title">Decision Support</div>
+                </div>
+              </div>
+            </div>
+            <div className="format-section">
+              <div className="format-grid">
+                <div className="format-card"><h4>Dine-in Full Service</h4><ul><li className="bad">✗ High fixed cost</li></ul></div>
+                <div className="format-card chosen"><h4>Counter Take-Away</h4><ul><li className="good">✓ Low fixed cost</li><li className="good">✓ Mobile pre-order</li></ul></div>
+                <div className="format-card"><h4>Delivery-Only Kitchen</h4><ul><li className="bad">✗ Wastes foot traffic</li></ul></div>
+                <div className="format-card"><h4>Food Truck</h4><ul><li className="bad">✗ Permit friction</li></ul></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 10. OnePageResult Component
+    // ==========================================
+    const INITIAL_AREAS = [
+      { rank: 1, area: 'Area A', score: 85, competitor: 'Medium', sales: 'High' },
+      { rank: 2, area: 'Area B', score: 78, competitor: 'Low', sales: 'Medium' },
+      { rank: 3, area: 'Area C', score: 72, competitor: 'High', sales: 'High' }
+    ];
+    const LEVEL_RANK = { Low: 1, Medium: 2, High: 3 };
+
+    function OnePageResult({ onNavigate, googleApiKey, onApiKeyChange }) {
+      const mapRef = useRef(null);
+      const mapInstanceRef = useRef(null);
+      const layersRef = useRef({});
+
+      const googleMapRef = useRef(null);
+      const googleMapInstanceRef = useRef(null);
+      const googleMarkersRef = useRef([]);
+
+      const [isGoogleLoaded, setIsGoogleLoaded] = useState(false);
+      const [activeSection, setActiveSection] = useState('out1');
+      const [visibleGroups, setVisibleGroups] = useState({ high: true, competitor: true, gap: true, recommend: true });
+      const [sortKey, setSortKey] = useState('rank');
+      const [sortDir, setSortDir] = useState(1);
+
+      // Dynamic Script Loader for Google Maps API
+      useEffect(() => {
+        if (!googleApiKey || googleApiKey === 'YOUR_GOOGLE_API_KEY_HERE') {
+          setIsGoogleLoaded(false);
+          return;
+        }
+
+        const scriptId = 'google-maps-script';
+        let script = document.getElementById(scriptId);
+
+        if (script) {
+          if (script.src.includes(`key=${googleApiKey}`)) {
+            if (window.google && window.google.maps) {
+              setIsGoogleLoaded(true);
+              return;
+            }
+          } else {
+            script.remove();
+            script = null;
+            if (window.google) window.google = undefined;
+            setIsGoogleLoaded(false);
+          }
+        }
+
+        if (!script) {
+          script = document.createElement('script');
+          script.id = scriptId;
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${googleApiKey}&libraries=places`;
+          script.async = true;
+          script.defer = true;
+          script.onload = () => {
+            setIsGoogleLoaded(true);
+          };
+          script.onerror = () => {
+            setIsGoogleLoaded(false);
+          };
+          document.head.appendChild(script);
+        }
+      }, [googleApiKey]);
+
+      // Leaflet Map setup (Fallback)
+      useEffect(() => {
+        if (isGoogleLoaded) return;
+
+        if (!mapInstanceRef.current && mapRef.current) {
+          const map = L.map(mapRef.current, { scrollWheelZoom: false }).setView([13.7440, 100.5390], 14);
+          mapInstanceRef.current = map;
+
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+          }).addTo(map);
+
+          const highGroup = L.layerGroup();
+          const competitorGroup = L.layerGroup();
+          const gapGroup = L.layerGroup();
+          const recommendGroup = L.layerGroup();
+
+          layersRef.current = {
+            high: highGroup,
+            competitor: competitorGroup,
+            gap: gapGroup,
+            recommend: recommendGroup
+          };
+
+          const pinIcon = (color) => L.divIcon({
+            className: '',
+            html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 3px 8px rgba(20,22,43,0.3);"></div>`,
+            iconSize: [22, 22],
+            iconAnchor: [11, 22],
+            popupAnchor: [0, -20]
+          });
+
+          defaultPoints.forEach(p => {
+            const marker = L.marker([p.lat, p.lng], { icon: pinIcon(colors[p.group]) });
+            marker.bindPopup(
+              `<div class="popup-title">${p.name}</div>` +
+              `<span class="popup-tag" style="background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>` +
+              `<div class="popup-desc">${p.info}</div>`
+            );
+            marker.addTo(layersRef.current[p.group]);
+          });
+
+          Object.values(layersRef.current).forEach(g => g.addTo(map));
+
+          setTimeout(() => {
+            if (mapInstanceRef.current) {
+              mapInstanceRef.current.invalidateSize();
+            }
+          }, 100);
+        }
+
+        return () => {
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.remove();
+            mapInstanceRef.current = null;
+          }
+        };
+      }, [isGoogleLoaded]);
+
+      // Sync visible Leaflet layers
+      useEffect(() => {
+        const map = mapInstanceRef.current;
+        if (map && !isGoogleLoaded) {
+          Object.entries(visibleGroups).forEach(([group, isVisible]) => {
+            const layer = layersRef.current[group];
+            if (layer) {
+              if (isVisible) {
+                if (!map.hasLayer(layer)) map.addLayer(layer);
+              } else {
+                if (map.hasLayer(layer)) map.removeLayer(layer);
+              }
+            }
+          });
+        }
+      }, [visibleGroups, isGoogleLoaded]);
+
+      // Google Map setup
+      useEffect(() => {
+        if (!isGoogleLoaded || !googleMapRef.current) return;
+
+        const center = { lat: 13.7440, lng: 100.5390 };
+        const map = new window.google.maps.Map(googleMapRef.current, {
+          center: center,
+          zoom: 14,
+          scrollwheel: false
+        });
+        googleMapInstanceRef.current = map;
+
+        plotGoogleMarkers(defaultPoints);
+
+        return () => {
+          clearGoogleMarkers();
+          googleMapInstanceRef.current = null;
+        }
+      }, [isGoogleLoaded]);
+
+      // Sync visible Google markers
+      useEffect(() => {
+        if (isGoogleLoaded && googleMarkersRef.current) {
+          googleMarkersRef.current.forEach(m => {
+            const isVisible = visibleGroups[m.customGroup];
+            m.setMap(isVisible ? googleMapInstanceRef.current : null);
+          });
+        }
+      }, [visibleGroups, isGoogleLoaded]);
+
+      const clearGoogleMarkers = () => {
+        if (googleMarkersRef.current) {
+          googleMarkersRef.current.forEach(m => m.setMap(null));
+          googleMarkersRef.current = [];
+        }
+      };
+
+      const plotGoogleMarkers = (markersList) => {
+        clearGoogleMarkers();
+        if (!googleMapInstanceRef.current) return;
+
+        const bounds = new window.google.maps.LatLngBounds();
+
+        markersList.forEach(p => {
+          const position = { lat: p.lat, lng: p.lng };
+          
+          const marker = new window.google.maps.Marker({
+            position: position,
+            map: googleMapInstanceRef.current,
+            title: p.name,
+            icon: {
+              path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+              fillColor: colors[p.group],
+              fillOpacity: 1,
+              strokeColor: '#FFFFFF',
+              strokeWeight: 2,
+              scale: 1.3,
+              anchor: new window.google.maps.Point(12, 21)
+            }
+          });
+          marker.customGroup = p.group;
+
+          const infowindow = new window.google.maps.InfoWindow({
+            content: `
+              <div style="font-family:sans-serif;padding:2px;">
+                <div style="font-weight:700;font-size:13px;margin-bottom:3px;">${p.name}</div>
+                <span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:6px;background:${colors[p.group]}22;color:${colors[p.group]}">${labels[p.group]}</span>
+                <div style="font-size:12px;color:#6b6f80;">${p.info}</div>
+              </div>
+            `
+          });
+
+          marker.addListener('click', () => {
+            infowindow.open(googleMapInstanceRef.current, marker);
+          });
+
+          googleMarkersRef.current.push(marker);
+          bounds.extend(position);
+        });
+
+        if (markersList.length > 0 && googleMapInstanceRef.current) {
+          googleMapInstanceRef.current.fitBounds(bounds);
+        }
+      };
+
+      const handleSort = (key) => {
+        if (sortKey === key) {
+          setSortDir(prev => prev * -1);
+        } else {
+          setSortKey(key);
+          setSortDir(1);
+        }
+      };
+
+      const sortedAreas = useMemo(() => {
+        return [...INITIAL_AREAS].sort((a, b) => {
+          let valA = a[sortKey];
+          let valB = b[sortKey];
+          if (sortKey === 'competitor' || sortKey === 'sales') {
+            valA = LEVEL_RANK[valA];
+            valB = LEVEL_RANK[valB];
+          }
+          if (valA < valB) return -1 * sortDir;
+          if (valA > valB) return 1 * sortDir;
+          return 0;
+        });
+      }, [sortKey, sortDir]);
+
+      const getSortArrow = (key) => {
+        if (sortKey !== key) return '↕';
+        return sortDir === 1 ? '↑' : '↓';
+      };
+
+      const toggleGroup = (group) => {
+        setVisibleGroups(prev => ({ ...prev, [group]: !prev[group] }));
+      };
+
+      const levelBadge = (level, invert = false) => {
+        const cls = level === 'Low' ? (invert ? 'lvl-high' : 'lvl-low') : level === 'High' ? (invert ? 'lvl-low' : 'lvl-high') : 'lvl-medium';
+        return <span className={`level-badge ${cls}`}>{level}</span>;
+      };
+
+      // Intersection Observer scroll navigation
+      useEffect(() => {
+        const sections = ['out1', 'out2', 'out3', 'out4'];
+        const observerOptions = {
+          root: null,
+          rootMargin: '-20% 0px -60% 0px',
+          threshold: 0
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              setActiveSection(entry.target.id);
+            }
+          });
+        }, observerOptions);
+
+        sections.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) observer.observe(el);
+        });
+
+        return () => {
+          sections.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) observer.unobserve(el);
+          });
+        };
+      }, []);
+
+      const handleQuickNav = (e, id) => {
+        e.preventDefault();
+        const target = document.getElementById(id);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+          setActiveSection(id);
+        }
+      };
+
+      return (
+        <div className="page">
+          <div className="card">
+            <Topbar onNavigate={onNavigate} showBackLink={true} apiKey={googleApiKey} onApiKeyChange={onApiKeyChange} />
+            <div className="header-block">
+              <h1>Everything on one page</h1>
+              <p className="sub">This dashboard combines all layers in one scrollable page — ranking, map visualization, reviews breakdown, and financials.</p>
+              
+              <div className="quicknav">
+                <a href="#out1" className={`qn-btn ${activeSection === 'out1' ? 'is-active' : ''}`} onClick={(e) => handleQuickNav(e, 'out1')}>
+                  <span className="qn-dot" style={{ background: 'var(--blue)' }}></span>01 Location Ranking
+                </a>
+                <a href="#out2" className={`qn-btn ${activeSection === 'out2' ? 'is-active' : ''}`} onClick={(e) => handleQuickNav(e, 'out2')}>
+                  <span className="qn-dot" style={{ background: 'var(--green)' }}></span>02 Map View
+                </a>
+                <a href="#out3" className={`qn-btn ${activeSection === 'out3' ? 'is-active' : ''}`} onClick={(e) => handleQuickNav(e, 'out3')}>
+                  <span className="qn-dot" style={{ background: 'var(--navy)' }}></span>03 Review Insights
+                </a>
+                <a href="#out4" className={`qn-btn ${activeSection === 'out4' ? 'is-active' : ''}`} onClick={(e) => handleQuickNav(e, 'out4')}>
+                  <span className="qn-dot" style={{ background: 'var(--gold)' }}></span>04 Financial Results
+                </a>
+              </div>
+            </div>
+
+            <div className="section scroll-margin" id="out1">
+              <div className="section-head">
+                <span className="s-num" style={{ background: 'var(--blue)' }}>1</span><h2>Location Ranking</h2>
+              </div>
+              <p className="section-intro">Scored based on density, demographics, competitor distance, and sentiment. Click column titles to sort.</p>
+              <table className="rank-table">
+                <thead>
+                  <tr>
+                    <th onClick={() => handleSort('rank')} className={sortKey === 'rank' ? 'sorted' : ''}>Rank <span className="arrow">{getSortArrow('rank')}</span></th>
+                    <th onClick={() => handleSort('area')} className={sortKey === 'area' ? 'sorted' : ''}>Area <span className="arrow">{getSortArrow('area')}</span></th>
+                    <th onClick={() => handleSort('score')} className={sortKey === 'score' ? 'sorted' : ''}>Potential Score <span className="arrow">{getSortArrow('score')}</span></th>
+                    <th onClick={() => handleSort('competitor')} className={sortKey === 'competitor' ? 'sorted' : ''}>Competitor Density <span className="arrow">{getSortArrow('competitor')}</span></th>
+                    <th onClick={() => handleSort('sales')} className={sortKey === 'sales' ? 'sorted' : ''}>Expected Sales <span className="arrow">{getSortArrow('sales')}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedAreas.map(a => (
+                    <tr key={a.area} className={a.rank === 1 ? 'rank-1' : ''}>
+                      <td><span className="rank-badge">{a.rank}</span></td>
+                      <td className="area-name">{a.area}</td>
+                      <td>
+                        <div className="score-cell">
+                          <div className="score-bar"><span style={{ width: `${a.score}%` }}></span></div>
+                          <span>{a.score}/100</span>
+                        </div>
+                      </td>
+                      <td>{levelBadge(a.competitor, true)}</td>
+                      <td>{levelBadge(a.sales, false)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="section scroll-margin" id="out2">
+              <div className="section-head">
+                <span className="s-num" style={{ background: 'var(--green)' }}>2</span><h2>Map</h2>
+              </div>
+              <p className="section-intro">Where the customers, competitors, and the open opportunity actually sit — click a legend chip to filter, click a pin for details.</p>
+              <div className="map-legend" id="legend2">
+                {Object.keys(visibleGroups).map(group => (
+                  <div key={group} className={`legend-chip ${!visibleGroups[group] ? 'is-off' : ''}`} onClick={() => toggleGroup(group)}>
+                    <span className="dot" style={{ background: colors[group] }}></span>{labels[group]}
+                  </div>
+                ))}
+              </div>
+              {isGoogleLoaded ? (
+                <div className="google-map-wrapper" ref={googleMapRef}></div>
+              ) : (
+                <div id="resultMap" ref={mapRef}></div>
+              )}
+            </div>
+
+            <div className="section scroll-margin" id="out3">
+              <div className="section-head">
+                <span className="s-num" style={{ background: 'var(--navy)' }}>3</span><h2>Review Insight</h2>
+              </div>
+              <p className="section-intro">What customers keep saying, mined from nearby reviews.</p>
+              <table className="topic-table">
+                <thead><tr><th>Topic</th><th>Frequency</th><th>Sentiment</th></tr></thead>
+                <tbody>
+                  <tr><td>Taste</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '40%' }}></span></div><span className="freq-pct">40%</span></div></td><td><span className="sentiment-badge sent-positive">Positive</span></td></tr>
+                  <tr><td>Parking</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '25%' }}></span></div><span className="freq-pct">25%</span></div></td><td><span className="sentiment-badge sent-negative">Negative</span></td></tr>
+                  <tr><td>Waiting time</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '20%' }}></span></div><span className="freq-pct">20%</span></div></td><td><span className="sentiment-badge sent-negative">Negative</span></td></tr>
+                  <tr><td>Price</td><td><div className="freq-bar-wrap"><div className="freq-bar"><span style={{ width: '15%' }}></span></div><span className="freq-pct">15%</span></div></td><td><span className="sentiment-badge sent-mixed">Mixed</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="section scroll-margin" id="out4" style={{ borderBottom: 'none' }}>
+              <div className="section-head">
+                <span className="s-num" style={{ background: 'var(--gold)' }}>4</span><h2>Financial Result</h2>
+              </div>
+              <p className="section-intro">The numbers behind the top-ranked location, at a glance.</p>
+              <div className="fin-grid">
+                <div className="fin-card">
+                  <div className="fc-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="var(--green-dark)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </div>
+                  <div className="fc-label">Expected monthly sales</div><div className="fc-val">฿146,832</div>
+                </div>
+                <div className="fin-card">
+                  <div className="fc-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5S7 5.6 7 7.5 9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="var(--green-dark)" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                  </div>
+                  <div className="fc-label">Expected monthly profit</div><div className="fc-val">฿47,741</div>
+                </div>
+                <div className="fin-card">
+                  <div className="fc-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--green-dark)" strokeWidth="1.8" /><path d="M12 7v5l3.5 2" stroke="var(--green-dark)" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                  </div>
+                  <div className="fc-label">Break-even period</div><div className="fc-val">7.3 months</div>
+                </div>
+                <div className="fin-card">
+                  <div className="fc-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 17l5-5 4 4 7-8" stroke="var(--green-dark)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><path d="M15 8h5v5" stroke="var(--green-dark)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </div>
+                  <div className="fc-label">ROI (annual)</div><div className="fc-val">164%</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bottom-cta">
+              <p>Want the single recommendation behind these four outputs — not just the numbers?</p>
+              <a href="#decision-support" className="btn-dark" onClick={(e) => { e.preventDefault(); onNavigate('decision-support'); }}>See the Recommendation →</a>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 11. Main App Shell
+    // ==========================================
+    const PAGE_IDS = ['index', 'area-analysis', 'competitor-intelligence', 'review-analytics', 'predictive-analytics', 'feasibility', 'decision-support', 'onepage-result'];
+
+    function App() {
+      const [page, setPage] = useState(() => {
+        const hash = window.location.hash.slice(1);
+        return PAGE_IDS.includes(hash) ? hash : 'index';
+      });
+      const [fadeActive, setFadeActive] = useState(false);
+      const [targetPage, setTargetPage] = useState(null);
+
+      const [googleApiKey, setGoogleApiKey] = useState(() => {
+        return localStorage.getItem('googleApiKey') || '';
+      });
+
+      const handleApiKeyChange = (newKey) => {
+        setGoogleApiKey(newKey);
+        localStorage.setItem('googleApiKey', newKey);
+      };
+
+      useEffect(() => {
+        const handleHashChange = () => {
+          const hash = window.location.hash.slice(1);
+          if (PAGE_IDS.includes(hash)) setPage(hash);
+        };
+        window.addEventListener('hashchange', handleHashChange);
+        return () => window.removeEventListener('hashchange', handleHashChange);
+      }, []);
+
+      const navigate = (destPage) => {
+        if (page === destPage) return;
+        setTargetPage(destPage);
+        setFadeActive(true);
+        setTimeout(() => {
+          window.location.hash = destPage;
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }, 260);
+      };
+
+      useEffect(() => {
+        if (fadeActive && targetPage) {
+          const timer = setTimeout(() => {
+            setFadeActive(false);
+            setTargetPage(null);
+          }, 350);
+          return () => clearTimeout(timer);
+        }
+      }, [page, fadeActive, targetPage]);
+
+      const renderPage = () => {
+        const commonProps = {
+          onNavigate: navigate,
+          googleApiKey: googleApiKey,
+          onApiKeyChange: handleApiKeyChange
+        };
+
+        switch (page) {
+          case 'area-analysis': return <AreaAnalysis {...commonProps} />;
+          case 'competitor-intelligence': return <CompetitorIntelligence {...commonProps} />;
+          case 'review-analytics': return <ReviewAnalytics {...commonProps} />;
+          case 'predictive-analytics': return <PredictiveAnalytics {...commonProps} />;
+          case 'feasibility': return <Feasibility {...commonProps} />;
+          case 'decision-support': return <DecisionSupport {...commonProps} />;
+          case 'onepage-result': return <OnePageResult {...commonProps} />;
+          case 'index':
+          default: return <IndexPage {...commonProps} />;
+        }
+      };
+
+      return (
+        <React.Fragment>
+          <PageFade isActive={fadeActive} />
+          {renderPage()}
+        </React.Fragment>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+  </script>
+
+</body>
+</html>

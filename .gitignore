@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+node_runtime/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
